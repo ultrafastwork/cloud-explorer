@@ -1,4 +1,4 @@
-import { batch, createEffect, createSignal, on, type Accessor } from "solid-js";
+import { batch, createSignal, onMount, type Accessor } from "solid-js";
 import { fileService } from "~/services/file-service";
 import { notify, notifyError } from "~/services/notify";
 import type { Breadcrumb, FileSystemItem } from "~/types/explorer";
@@ -37,13 +37,14 @@ export function createFileSystem(currentPathId: Accessor<string>) {
 		}
 	};
 
-	// Effects run on the client only — the folder is fetched after hydration.
-	createEffect(
-		on(currentPathId, (id) => {
-			setRenamingId(null);
-			void loadFolder(id);
-		}),
-	);
+	/** Open a newly navigated-to folder. Call this whenever the path changes. */
+	const openFolder = (id: string) => {
+		setRenamingId(null);
+		void loadFolder(id);
+	};
+
+	// onMount runs on the client only — the first folder is fetched after hydration.
+	onMount(() => openFolder(currentPathId()));
 
 	const reloadCurrent = () => loadFolder(currentPathId());
 
@@ -99,6 +100,7 @@ export function createFileSystem(currentPathId: Accessor<string>) {
 		breadcrumbs,
 		isLoading,
 		loadFolder,
+		openFolder,
 		reloadCurrent,
 		mutate,
 		createFolder: (parentId: string, name = "New Folder") =>

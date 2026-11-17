@@ -11,7 +11,14 @@ const parentOf = (id: string) => {
 	return index <= 0 ? ROOT_ID : id.slice(0, index);
 };
 
-export function createNavigation(initialPath = ROOT_ID) {
+/**
+ * @param onChange Called after every change of the current path — the explicit
+ *   hook for loading the new location (instead of an effect watching the path).
+ */
+export function createNavigation(
+	onChange: (id: string) => void,
+	initialPath = ROOT_ID,
+) {
 	const [currentPathId, setCurrentPathId] = createSignal(initialPath);
 	const [history, setHistory] = createSignal<string[]>([initialPath]);
 	const [historyIndex, setHistoryIndex] = createSignal(0);
@@ -24,6 +31,7 @@ export function createNavigation(initialPath = ROOT_ID) {
 			setHistoryIndex(next.length - 1);
 			setCurrentPathId(id);
 		});
+		onChange(id);
 	};
 
 	const navigateToPath = async (pathString: string) => {
@@ -38,11 +46,15 @@ export function createNavigation(initialPath = ROOT_ID) {
 		}
 	};
 
-	const goTo = (index: number) =>
+	const goTo = (index: number) => {
+		const id = history()[index];
+		const changed = id !== currentPathId();
 		batch(() => {
 			setHistoryIndex(index);
-			setCurrentPathId(history()[index]);
+			setCurrentPathId(id);
 		});
+		if (changed) onChange(id);
+	};
 
 	const goBack = () => {
 		if (historyIndex() > 0) goTo(historyIndex() - 1);

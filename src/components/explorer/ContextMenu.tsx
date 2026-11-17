@@ -1,5 +1,5 @@
 import type { LucideIcon } from "lucide-solid";
-import { createEffect, createSignal, For, on, onCleanup, Show } from "solid-js";
+import { createSignal, For, onCleanup, onMount, Show } from "solid-js";
 import { Dynamic } from "solid-js/web";
 import FileName from "./FileName";
 
@@ -24,6 +24,27 @@ const ITEM_HEIGHT = 38;
 const SWIPE_CLOSE_PX = 90;
 
 export default function ContextMenu(props: ContextMenuProps) {
+	// Mounting only while open gives the menu fresh state on every open, and
+	// lets onMount/onCleanup own the document listeners (no effect needed).
+	return (
+		<Show when={props.isOpen}>
+			<OpenMenu {...props} />
+		</Show>
+	);
+}
+
+/** Locks page scrolling for as long as it is mounted. */
+function ScrollLock() {
+	onMount(() => {
+		document.body.style.overflow = "hidden";
+	});
+	onCleanup(() => {
+		document.body.style.overflow = "";
+	});
+	return null;
+}
+
+function OpenMenu(props: ContextMenuProps) {
 	let menuRef: HTMLDivElement | undefined;
 	const [activeIndex, setActiveIndex] = createSignal(-1);
 	// Swipe-down-to-close on mobile.
@@ -36,51 +57,37 @@ export default function ContextMenu(props: ContextMenuProps) {
 		props.onClose();
 	};
 
-	createEffect(
-		on(
-			() => [props.isOpen, props.isMobile] as const,
-			([isOpen, isMobile]) => {
-				if (!isOpen) return;
-				setActiveIndex(-1);
-				setDragOffset(0);
-				setIsDragging(false);
+	const handleKeyDown = (e: KeyboardEvent) => {
+		const count = props.items.length;
+		if (e.key === "Escape") {
+			props.onClose();
+		} else if (e.key === "ArrowDown" && count) {
+			e.preventDefault();
+			setActiveIndex((prev) => (prev + 1) % count);
+		} else if (e.key === "ArrowUp" && count) {
+			e.preventDefault();
+			setActiveIndex((prev) => (prev - 1 + count) % count);
+		} else if (e.key === "Enter") {
+			const item = props.items[activeIndex()];
+			if (item) {
+				e.preventDefault();
+				runItem(item);
+			}
+		}
+	};
 
-				const handleKeyDown = (e: KeyboardEvent) => {
-					const count = props.items.length;
-					if (e.key === "Escape") {
-						props.onClose();
-					} else if (e.key === "ArrowDown" && count) {
-						e.preventDefault();
-						setActiveIndex((prev) => (prev + 1) % count);
-					} else if (e.key === "ArrowUp" && count) {
-						e.preventDefault();
-						setActiveIndex((prev) => (prev - 1 + count) % count);
-					} else if (e.key === "Enter") {
-						const item = props.items[activeIndex()];
-						if (item) {
-							e.preventDefault();
-							runItem(item);
-						}
-					}
-				};
+	const handleOutside = (event: PointerEvent) => {
+		if (menuRef && !menuRef.contains(event.target as Node)) props.onClose();
+	};
 
-				const handleOutside = (event: PointerEvent) => {
-					if (menuRef && !menuRef.contains(event.target as Node))
-						props.onClose();
-				};
-
-				document.addEventListener("pointerdown", handleOutside);
-				document.addEventListener("keydown", handleKeyDown);
-				if (isMobile) document.body.style.overflow = "hidden";
-
-				onCleanup(() => {
-					document.removeEventListener("pointerdown", handleOutside);
-					document.removeEventListener("keydown", handleKeyDown);
-					document.body.style.overflow = "";
-				});
-			},
-		),
-	);
+	onMount(() => {
+		document.addEventListener("pointerdown", handleOutside);
+		document.addEventListener("keydown", handleKeyDown);
+	});
+	onCleanup(() => {
+		document.removeEventListener("pointerdown", handleOutside);
+		document.removeEventListener("keydown", handleKeyDown);
+	});
 
 	const handleTouchStart = (e: TouchEvent) => {
 		if (menuRef && menuRef.scrollTop <= 0) {
@@ -115,99 +122,98 @@ export default function ContextMenu(props: ContextMenuProps) {
 	};
 
 	return (
-		<Show when={props.isOpen}>
-			<Show
-				when={props.isMobile}
-				fallback={
-					<div
-						data-component="ContextMenu"
-						ref={menuRef}
-						style={desktopPosition()}
-						class="fixed z-60 w-55 origin-top-left animate-in rounded-lg border border-base-border bg-main/95 py-1.5 shadow-xl backdrop-blur-sm duration-100 fade-in zoom-in-95"
-						role="menu"
-					>
+		<Show
+			when={props.isMobile}
+			fallback={
+				<div
+					data-component="ContextMenu"
+					ref={menuRef}
+					style={desktopPosition()}
+					class="fixed z-60 w-55 origin-top-left animate-in rounded-lg border border-base-border bg-main/95 py-1.5 shadow-xl backdrop-blur-sm duration-100 fade-in zoom-in-95"
+					role="menu"
+				>
+					<For each={props.items}>
+						{(item, index) => (
+							<button
+								type="button"
+								role="menuitem"
+								onMouseEnter={() => setActiveIndex(index())}
+								onClick={() => runItem(item)}
+								class={`flex w-full items-center gap-2.5 px-3 py-1.5 text-left text-xs transition-colors ${
+									item.danger
+										? "text-red-500 hover:bg-red-500/10"
+										: "text-primary hover:bg-item-hover hover:text-accent"
+								} ${activeIndex() === index() ? "bg-item-selected font-semibold text-accent" : ""}`}
+							>
+								<Show when={item.icon}>
+									{(icon) => (
+										<Dynamic component={icon()} class="h-4 w-4 shrink-0" />
+									)}
+								</Show>
+								<span class="truncate">{item.label}</span>
+							</button>
+						)}
+					</For>
+				</div>
+			}
+		>
+			<ScrollLock />
+			<div
+				data-component="ContextMenu"
+				class="fixed inset-0 z-60 flex flex-col justify-end"
+			>
+				<div
+					class="absolute inset-0 bg-black/50 backdrop-blur-xs transition-opacity"
+					style={{ opacity: Math.max(0, 1 - dragOffset() / 500) }}
+					onClick={() => props.onClose()}
+				/>
+				<div
+					ref={menuRef}
+					onTouchStart={handleTouchStart}
+					onTouchMove={handleTouchMove}
+					onTouchEnd={handleTouchEnd}
+					style={{ transform: `translateY(${dragOffset()}px)` }}
+					class={`relative max-h-[80vh] w-full overflow-y-auto rounded-t-2xl bg-main pb-safe shadow-2xl ${
+						isDragging() ? "" : "transition-transform duration-200 ease-out"
+					} ${dragOffset() === 0 ? "animate-in duration-200 slide-in-from-bottom" : ""}`}
+					role="menu"
+				>
+					<div class="flex touch-none justify-center pt-3 pb-2">
+						<div class="h-1.5 w-12 rounded-full bg-base-border" />
+					</div>
+					<Show when={props.title}>
+						<div class="flex items-center justify-between border-b border-base-border px-4 pb-2.5">
+							<FileName
+								name={props.title!}
+								class="text-sm font-semibold text-primary"
+							/>
+						</div>
+					</Show>
+					<div class="space-y-1 p-2">
 						<For each={props.items}>
 							{(item, index) => (
 								<button
 									type="button"
 									role="menuitem"
-									onMouseEnter={() => setActiveIndex(index())}
 									onClick={() => runItem(item)}
-									class={`flex w-full items-center gap-2.5 px-3 py-1.5 text-left text-xs transition-colors ${
+									class={`flex w-full items-center gap-3 rounded-lg px-4 py-3 text-left text-sm transition-colors ${
 										item.danger
 											? "text-red-500 hover:bg-red-500/10"
-											: "text-primary hover:bg-item-hover hover:text-accent"
-									} ${activeIndex() === index() ? "bg-item-selected font-semibold text-accent" : ""}`}
+											: "text-primary hover:bg-item-hover"
+									} ${activeIndex() === index() ? "bg-item-selected ring-1 ring-accent ring-inset" : ""}`}
 								>
 									<Show when={item.icon}>
 										{(icon) => (
-											<Dynamic component={icon()} class="h-4 w-4 shrink-0" />
+											<Dynamic component={icon()} class="h-5 w-5 shrink-0" />
 										)}
 									</Show>
-									<span class="truncate">{item.label}</span>
+									<span class="font-medium">{item.label}</span>
 								</button>
 							)}
 						</For>
 					</div>
-				}
-			>
-				<div
-					data-component="ContextMenu"
-					class="fixed inset-0 z-60 flex flex-col justify-end"
-				>
-					<div
-						class="absolute inset-0 bg-black/50 backdrop-blur-xs transition-opacity"
-						style={{ opacity: Math.max(0, 1 - dragOffset() / 500) }}
-						onClick={() => props.onClose()}
-					/>
-					<div
-						ref={menuRef}
-						onTouchStart={handleTouchStart}
-						onTouchMove={handleTouchMove}
-						onTouchEnd={handleTouchEnd}
-						style={{ transform: `translateY(${dragOffset()}px)` }}
-						class={`relative max-h-[80vh] w-full overflow-y-auto rounded-t-2xl bg-main pb-safe shadow-2xl ${
-							isDragging() ? "" : "transition-transform duration-200 ease-out"
-						} ${dragOffset() === 0 ? "animate-in duration-200 slide-in-from-bottom" : ""}`}
-						role="menu"
-					>
-						<div class="flex touch-none justify-center pt-3 pb-2">
-							<div class="h-1.5 w-12 rounded-full bg-base-border" />
-						</div>
-						<Show when={props.title}>
-							<div class="flex items-center justify-between border-b border-base-border px-4 pb-2.5">
-								<FileName
-									name={props.title!}
-									class="text-sm font-semibold text-primary"
-								/>
-							</div>
-						</Show>
-						<div class="space-y-1 p-2">
-							<For each={props.items}>
-								{(item, index) => (
-									<button
-										type="button"
-										role="menuitem"
-										onClick={() => runItem(item)}
-										class={`flex w-full items-center gap-3 rounded-lg px-4 py-3 text-left text-sm transition-colors ${
-											item.danger
-												? "text-red-500 hover:bg-red-500/10"
-												: "text-primary hover:bg-item-hover"
-										} ${activeIndex() === index() ? "bg-item-selected ring-1 ring-accent ring-inset" : ""}`}
-									>
-										<Show when={item.icon}>
-											{(icon) => (
-												<Dynamic component={icon()} class="h-5 w-5 shrink-0" />
-											)}
-										</Show>
-										<span class="font-medium">{item.label}</span>
-									</button>
-								)}
-							</For>
-						</div>
-					</div>
 				</div>
-			</Show>
+			</div>
 		</Show>
 	);
 }

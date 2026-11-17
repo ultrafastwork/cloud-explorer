@@ -46,7 +46,8 @@ const VIRTUAL_CRUMBS: Record<string, Breadcrumb[]> = {
 };
 
 export default function ExplorerScreen() {
-	const nav = createNavigation();
+	// `fs` is only used once navigation happens, after it has been created.
+	const nav = createNavigation((id) => fs.openFolder(id));
 	const fs = createFileSystem(nav.currentPathId);
 	const filter = createFileFilter(fs.items);
 	// Range selection follows the visible (filtered + sorted) order.
