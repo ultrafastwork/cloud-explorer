@@ -25,7 +25,9 @@ export default function Toaster() {
 						>
 							<CircleAlert class="mt-0.5 h-4 w-4 shrink-0 text-red-500" />
 						</Show>
-						<span class="flex-1 break-words">{toast.message}</span>
+						<span class="line-clamp-4 min-w-0 flex-1 wrap-anywhere">
+							{toast.message}
+						</span>
 						<button
 							type="button"
 							onClick={() => dismissToast(toast.id)}

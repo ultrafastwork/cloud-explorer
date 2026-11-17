@@ -1,6 +1,7 @@
 import type { LucideIcon } from "lucide-solid";
 import { createEffect, createSignal, For, on, onCleanup, Show } from "solid-js";
 import { Dynamic } from "solid-js/web";
+import FileName from "./FileName";
 
 export interface ContextMenuItem {
 	label: string;
@@ -175,9 +176,10 @@ export default function ContextMenu(props: ContextMenuProps) {
 						</div>
 						<Show when={props.title}>
 							<div class="flex items-center justify-between border-b border-base-border px-4 pb-2.5">
-								<span class="truncate text-sm font-semibold text-primary">
-									{props.title}
-								</span>
+								<FileName
+									name={props.title!}
+									class="text-sm font-semibold text-primary"
+								/>
 							</div>
 						</Show>
 						<div class="space-y-1 p-2">

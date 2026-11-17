@@ -101,8 +101,8 @@ export default function PreviewContent(props: PreviewContentProps) {
 									/>
 								</Show>
 							</div>
-							<div class="px-2 text-center">
-								<h3 class="text-sm font-semibold break-words text-primary sm:text-base">
+							<div class="w-full min-w-0 px-2 text-center">
+								<h3 class="text-sm font-semibold wrap-anywhere text-primary select-text sm:text-base">
 									{item.name}
 								</h3>
 								<p class="mt-0.5 text-xs text-secondary uppercase">

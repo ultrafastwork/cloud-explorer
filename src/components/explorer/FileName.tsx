@@ -1,5 +1,9 @@
 import { Show } from "solid-js";
-import { highlightSegments, Segments, type TextSegment } from "./HighlightedText";
+import {
+	highlightSegments,
+	Segments,
+	type TextSegment,
+} from "./HighlightedText";
 
 /** Names shorter than this are never split. */
 const MIN_SPLIT_LENGTH = 16;

@@ -11,6 +11,7 @@ import { fileService } from "~/services/file-service";
 import { FileType, type FileSystemItem } from "~/types/explorer";
 import { focusOnMount } from "~/utils/dom";
 import { formatDate } from "~/utils/format";
+import FileName from "../explorer/FileName";
 
 interface FilePreviewModalProps {
 	item: FileSystemItem | null;
@@ -78,7 +79,7 @@ function FilePreviewModalContent(props: {
 		>
 			{/* Header */}
 			<div class="flex items-center justify-between border-b border-base-border bg-sidebar px-3 py-2.5 sm:px-4 sm:py-3">
-				<div class="flex items-center gap-2 overflow-hidden">
+				<div class="flex min-w-0 flex-1 items-center gap-2 overflow-hidden">
 					<Switch fallback={<FileText class="h-5 w-5 shrink-0 text-accent" />}>
 						<Match when={props.item.type === FileType.IMAGE}>
 							<ImageIcon class="h-5 w-5 shrink-0 text-purple-600" />
@@ -87,21 +88,22 @@ function FilePreviewModalContent(props: {
 							<Code class="h-5 w-5 shrink-0 text-green-600" />
 						</Match>
 					</Switch>
-					<span class="truncate text-sm font-semibold text-primary sm:text-base">
-						{props.item.name}
-					</span>
+					<FileName
+						name={props.item.name}
+						class="text-sm font-semibold text-primary sm:text-base"
+					/>
 					<Show when={isEditing()}>
 						<span class="ml-1 shrink-0 rounded-sm bg-badge-warn-bg px-2 py-0.5 text-xs font-semibold text-badge-warn-text">
 							Editing
 						</span>
 					</Show>
 					<Show when={saveError()}>
-						<span class="ml-2 text-xs font-medium text-red-500">
+						<span class="ml-2 shrink-0 text-xs font-medium text-red-500">
 							{saveError()}
 						</span>
 					</Show>
 				</div>
-				<div class="flex items-center gap-1.5 sm:gap-2">
+				<div class="ml-2 flex shrink-0 items-center gap-1.5 sm:gap-2">
 					<Show when={isEditable() && !isEditing()}>
 						<button
 							type="button"

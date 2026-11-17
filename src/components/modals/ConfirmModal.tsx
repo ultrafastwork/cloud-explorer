@@ -39,11 +39,11 @@ export default function ConfirmModal(props: ConfirmModalProps) {
 								<TriangleAlert class="h-5 w-5" />
 							</Show>
 						</div>
-						<div>
+						<div class="min-w-0">
 							<h3 class="text-base font-semibold text-primary">
 								{props.title}
 							</h3>
-							<p class="mt-1 text-xs leading-relaxed text-secondary sm:text-sm">
+							<p class="mt-1 line-clamp-6 text-xs leading-relaxed wrap-anywhere text-secondary sm:text-sm">
 								{props.message}
 							</p>
 						</div>

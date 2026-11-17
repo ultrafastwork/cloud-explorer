@@ -62,7 +62,9 @@ function SidebarItem(props: {
 					class={`h-4 w-4 ${props.iconClass ?? ""}`}
 				/>
 			</span>
-			<span class="flex-1 truncate text-left">{props.label}</span>
+			<span class="flex-1 truncate text-left" title={props.label}>
+				{props.label}
+			</span>
 		</button>
 	);
 }

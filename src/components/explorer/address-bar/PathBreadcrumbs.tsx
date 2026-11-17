@@ -34,14 +34,14 @@ function BreadcrumbItem(props: {
 	return (
 		<div
 			data-component="BreadcrumbItem"
-			class="relative flex items-center gap-0.5"
+			class="relative flex shrink-0 items-center gap-0.5"
 		>
 			<button
 				type="button"
 				onClick={() => props.onNavigate(props.crumb.id)}
 				class={`rounded px-1 py-0.5 transition-colors hover:bg-item-hover ${
 					props.isLast
-						? "max-w-[140px] font-medium text-primary sm:max-w-[240px]"
+						? "max-w-35 font-medium text-primary sm:max-w-60"
 						: "max-w-[90px] text-secondary sm:max-w-[150px]"
 				}`}
 			>
