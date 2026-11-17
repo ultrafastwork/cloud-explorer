@@ -18,7 +18,10 @@ SolidStart port of `cloud-explorer-react` (React + Hono).
 pnpm install
 cp .env.example .env   # set EXPLORER_PASSWORD (and EXPLORER_ROOT)
 pnpm dev          # http://localhost:3000
-pnpm type-check
+pnpm check        # typecheck + lint + format:check
+pnpm typecheck
+pnpm lint         # non-canonical Tailwind classes (lint:tailwind:fix to fix)
+pnpm format       # format:check to verify only
 pnpm build && pnpm start
 ```
 

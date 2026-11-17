@@ -53,14 +53,14 @@ export default function ConfirmModal(props: ConfirmModalProps) {
 						<button
 							type="button"
 							onClick={() => props.onCancel()}
-							class="min-h-[40px] rounded-lg px-3.5 py-2 text-xs font-medium text-secondary transition-colors hover:bg-item-hover hover:text-primary sm:text-sm"
+							class="min-h-10 rounded-lg px-3.5 py-2 text-xs font-medium text-secondary transition-colors hover:bg-item-hover hover:text-primary sm:text-sm"
 						>
 							{props.cancelLabel ?? "Cancel"}
 						</button>
 						<button
 							type="button"
 							onClick={() => props.onConfirm()}
-							class={`min-h-[40px] rounded-lg px-4 py-2 text-xs font-medium shadow-xs transition-colors active:scale-95 sm:text-sm ${
+							class={`min-h-10 rounded-lg px-4 py-2 text-xs font-medium shadow-xs transition-colors active:scale-95 sm:text-sm ${
 								props.danger
 									? "bg-red-600 text-white hover:bg-red-700"
 									: "bg-accent text-accent-text hover:bg-accent-hover"

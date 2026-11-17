@@ -18,7 +18,7 @@ export default function NavigationControls(props: NavigationControlsProps) {
 				type="button"
 				disabled={!props.canGoBack}
 				onClick={() => props.onBack()}
-				class="flex min-h-[36px] min-w-[36px] items-center justify-center rounded p-1.5 transition-colors hover:bg-item-hover active:scale-95 disabled:opacity-30 md:min-h-0 md:min-w-0"
+				class="flex min-h-9 min-w-9 items-center justify-center rounded p-1.5 transition-colors hover:bg-item-hover active:scale-95 disabled:opacity-30 md:min-h-0 md:min-w-0"
 				title="Back"
 			>
 				<ChevronLeft class="h-4 w-4" />
@@ -35,7 +35,7 @@ export default function NavigationControls(props: NavigationControlsProps) {
 			<button
 				type="button"
 				onClick={() => props.onUp()}
-				class="flex min-h-[36px] min-w-[36px] items-center justify-center rounded p-1.5 transition-colors hover:bg-item-hover hover:text-primary active:scale-95 md:min-h-0 md:min-w-0"
+				class="flex min-h-9 min-w-9 items-center justify-center rounded p-1.5 transition-colors hover:bg-item-hover hover:text-primary active:scale-95 md:min-h-0 md:min-w-0"
 				title="Up to parent folder"
 			>
 				<ArrowUp class="h-4 w-4" />

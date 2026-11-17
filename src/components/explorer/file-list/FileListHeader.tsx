@@ -29,7 +29,7 @@ export default function FileListHeader(props: FileListHeaderProps) {
 			class="sticky top-0 z-20 flex items-center border-b border-base-border bg-sidebar px-4 py-2 text-xs font-bold text-secondary select-none"
 		>
 			<div
-				class="group flex flex-[3] cursor-pointer items-center gap-1 hover:text-accent"
+				class="group flex flex-3 cursor-pointer items-center gap-1 hover:text-accent"
 				onClick={() => props.onSortChange("name")}
 			>
 				<span>Name</span>

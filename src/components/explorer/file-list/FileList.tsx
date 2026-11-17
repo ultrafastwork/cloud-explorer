@@ -107,7 +107,7 @@ export default function FileList(props: FileListProps) {
 				tabIndex={-1}
 			>
 				<Show when={isDraggingOver()}>
-					<div class="pointer-events-none absolute inset-0 z-[60] m-4 flex animate-in items-center justify-center rounded-xl border-4 border-dashed border-accent/50 bg-accent/10 backdrop-blur-xs duration-200 fade-in">
+					<div class="pointer-events-none absolute inset-0 z-60 m-4 flex animate-in items-center justify-center rounded-xl border-4 border-dashed border-accent/50 bg-accent/10 backdrop-blur-xs duration-200 fade-in">
 						<div class="flex flex-col items-center gap-4 text-accent">
 							<CloudUpload class="h-16 w-16 animate-bounce" />
 							<span class="text-xl font-bold">Drop here to upload</span>

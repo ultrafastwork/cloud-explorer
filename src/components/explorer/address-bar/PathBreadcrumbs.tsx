@@ -42,7 +42,7 @@ function BreadcrumbItem(props: {
 				class={`rounded px-1 py-0.5 transition-colors hover:bg-item-hover ${
 					props.isLast
 						? "max-w-35 font-medium text-primary sm:max-w-60"
-						: "max-w-[90px] text-secondary sm:max-w-[150px]"
+						: "max-w-22.5 text-secondary sm:max-w-37.5"
 				}`}
 			>
 				<FileName name={props.crumb.name} />
@@ -64,7 +64,7 @@ function BreadcrumbItem(props: {
 					class="fixed inset-0 z-40 cursor-default"
 					onClick={() => setIsOpen(false)}
 				/>
-				<div class="absolute top-full left-0 z-50 mt-1 flex max-h-[60vh] max-w-[min(320px,80vw)] min-w-[180px] animate-in flex-col overflow-y-auto rounded-lg border border-base-border bg-main py-1.5 shadow-2xl duration-100 fade-in zoom-in-95">
+				<div class="absolute top-full left-0 z-50 mt-1 flex max-h-[60vh] max-w-[min(320px,80vw)] min-w-45 animate-in flex-col overflow-y-auto rounded-lg border border-base-border bg-main py-1.5 shadow-2xl duration-100 fade-in zoom-in-95">
 					<div class="px-3 py-1 text-[10px] font-bold tracking-tight text-secondary uppercase opacity-50 select-none">
 						Subfolders
 					</div>
@@ -152,7 +152,7 @@ export default function PathBreadcrumbs(props: PathBreadcrumbsProps) {
 									/>
 								)}
 							</For>
-							<div class="h-full min-w-[20px] flex-1" onClick={startEdit} />
+							<div class="h-full min-w-5 flex-1" onClick={startEdit} />
 						</div>
 						<button
 							type="button"

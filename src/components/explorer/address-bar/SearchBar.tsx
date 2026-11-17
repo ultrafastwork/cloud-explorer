@@ -43,7 +43,7 @@ export default function SearchBar(props: SearchBarProps) {
 			{/* Mobile trigger */}
 			<button
 				type="button"
-				class="flex min-h-[36px] min-w-[36px] items-center justify-center rounded-full p-2 text-secondary hover:bg-item-hover md:hidden"
+				class="flex min-h-9 min-w-9 items-center justify-center rounded-full p-2 text-secondary hover:bg-item-hover md:hidden"
 				onClick={() => setIsMobileSearchOpen(true)}
 				title="Search"
 			>

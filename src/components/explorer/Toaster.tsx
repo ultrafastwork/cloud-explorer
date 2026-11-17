@@ -6,7 +6,7 @@ export default function Toaster() {
 	return (
 		<div
 			data-component="Toaster"
-			class="pointer-events-none fixed inset-x-0 bottom-20 z-[70] flex flex-col items-center gap-2 px-4 md:right-4 md:bottom-4 md:left-auto md:items-end"
+			class="pointer-events-none fixed inset-x-0 bottom-20 z-70 flex flex-col items-center gap-2 px-4 md:right-4 md:bottom-4 md:left-auto md:items-end"
 			aria-live="polite"
 		>
 			<For each={toasts()}>

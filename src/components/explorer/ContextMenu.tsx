@@ -123,7 +123,7 @@ export default function ContextMenu(props: ContextMenuProps) {
 						data-component="ContextMenu"
 						ref={menuRef}
 						style={desktopPosition()}
-						class="fixed z-[60] w-[220px] origin-top-left animate-in rounded-lg border border-base-border bg-main/95 py-1.5 shadow-xl backdrop-blur-sm duration-100 fade-in zoom-in-95"
+						class="fixed z-60 w-55 origin-top-left animate-in rounded-lg border border-base-border bg-main/95 py-1.5 shadow-xl backdrop-blur-sm duration-100 fade-in zoom-in-95"
 						role="menu"
 					>
 						<For each={props.items}>
@@ -153,7 +153,7 @@ export default function ContextMenu(props: ContextMenuProps) {
 			>
 				<div
 					data-component="ContextMenu"
-					class="fixed inset-0 z-[60] flex flex-col justify-end"
+					class="fixed inset-0 z-60 flex flex-col justify-end"
 				>
 					<div
 						class="absolute inset-0 bg-black/50 backdrop-blur-xs transition-opacity"

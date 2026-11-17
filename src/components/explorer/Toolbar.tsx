@@ -69,7 +69,7 @@ function MobileTab(props: {
 		<button
 			type="button"
 			onClick={() => props.onClick()}
-			class={`relative flex min-w-[52px] flex-col items-center justify-center rounded-lg px-2 py-1.5 transition-all active:scale-95 ${toneClass()}`}
+			class={`relative flex min-w-13 flex-col items-center justify-center rounded-lg px-2 py-1.5 transition-all active:scale-95 ${toneClass()}`}
 			title={props.title}
 		>
 			<Icon class="h-5 w-5" />
@@ -162,7 +162,7 @@ export default function Toolbar(props: ToolbarProps) {
 		>
 			<div
 				data-component="Toolbar"
-				class="flex min-h-[54px] items-center justify-between bg-toolbar px-2 py-1 pb-safe select-none"
+				class="flex min-h-13.5 items-center justify-between bg-toolbar px-2 py-1 pb-safe select-none"
 			>
 				<MobileTab
 					icon={Menu}
@@ -187,7 +187,7 @@ export default function Toolbar(props: ToolbarProps) {
 					onClick={props.onToggleSelectMode}
 				>
 					<Show when={props.selectedCount > 0}>
-						<span class="absolute top-1 right-2 min-w-[16px] rounded-full bg-accent px-1 text-center text-[9px] font-bold text-accent-text">
+						<span class="absolute top-1 right-2 min-w-4 rounded-full bg-accent px-1 text-center text-[9px] font-bold text-accent-text">
 							{props.selectedCount}
 						</span>
 					</Show>

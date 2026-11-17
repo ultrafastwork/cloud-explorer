@@ -10,7 +10,7 @@ export default function DragGhost(props: DragGhostProps) {
 	return (
 		<div
 			data-component="DragGhost"
-			class="pointer-events-none fixed z-[100] flex w-[120px] flex-col items-center justify-center rounded-lg border border-accent bg-main p-2 shadow-xl"
+			class="pointer-events-none fixed z-100 flex w-30 flex-col items-center justify-center rounded-lg border border-accent bg-main p-2 shadow-xl"
 			style={{
 				left: `${props.position.x + 15}px`,
 				top: `${props.position.y + 15}px`,

@@ -9,8 +9,13 @@
 		"start": "node .output/server/index.mjs",
 		"start:prod": "node --env-file-if-exists=.env .output/server/index.mjs",
 		"preview": "vite preview",
-		"type-check": "tsc --noEmit",
-		"format": "prettier --write .",
+		"format": "prettier --write \"src/**/*.{ts,tsx,css}\"",
+		"format:check": "prettier --check \"src/**/*.{ts,tsx,css}\"",
+		"typecheck": "tsc --noEmit --project tsconfig.json",
+		"lint": "pnpm lint:tailwind",
+		"lint:tailwind": "node scripts/lint-tw.js",
+		"lint:tailwind:fix": "tailwind-suggest-canonical-classes \"src/**/*.{ts,tsx,css}\" --css src/app.css && pnpm format",
+		"check": "pnpm typecheck && pnpm lint && pnpm format:check",
 		"cleanup-build": "node -e \"for (const p of ['.output','node_modules/.vite','node_modules/.nitro']) require('node:fs').rmSync(p, { recursive: true, force: true })\"",
 		"clean": "pnpm run cleanup-build"
 	},
@@ -24,6 +29,8 @@
 		"yazl": "3.3.1"
 	},
 	"devDependencies": {
+		"@laststance/tailwind-suggest-canonical-classes": "^0.1.2",
+		"@laststance/tailwindcss-canonical-classes-core": "0.1.0",
 		"@tailwindcss/vite": "^4.3.5",
 		"@types/node": "^26.6.6",
 		"@types/yauzl": "2.10.3",
@@ -33,7 +40,8 @@
 		"prettier-plugin-tailwindcss": "^0.8.1",
 		"tailwindcss": "^4.3.5",
 		"typescript": "^7.0.2",
-		"vite": "^8.3.8"
+		"vite": "^8.3.8",
+		"vscode-languageserver-textdocument": "1.0.12"
 	},
 	"engines": {
 		"node": ">=24"

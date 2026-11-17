@@ -108,7 +108,7 @@ function FilePreviewModalContent(props: {
 						<button
 							type="button"
 							onClick={startEditing}
-							class="flex min-h-[36px] items-center gap-1 rounded-md border border-base-border bg-main px-2.5 py-1 text-xs font-semibold text-primary transition-colors hover:bg-item-hover sm:px-3"
+							class="flex min-h-9 items-center gap-1 rounded-md border border-base-border bg-main px-2.5 py-1 text-xs font-semibold text-primary transition-colors hover:bg-item-hover sm:px-3"
 						>
 							<SquarePen class="h-3.5 w-3.5" /> Edit
 						</button>
@@ -116,7 +116,7 @@ function FilePreviewModalContent(props: {
 					<button
 						type="button"
 						onClick={() => props.onClose()}
-						class="flex min-h-[36px] min-w-[36px] items-center justify-center rounded-full p-1 text-secondary transition-colors hover:bg-item-hover hover:text-primary"
+						class="flex min-h-9 min-w-9 items-center justify-center rounded-full p-1 text-secondary transition-colors hover:bg-item-hover hover:text-primary"
 						title="Close"
 					>
 						<X class="h-5 w-5" />
@@ -125,7 +125,7 @@ function FilePreviewModalContent(props: {
 			</div>
 
 			{/* Content */}
-			<div class="relative flex min-h-[300px] flex-1 items-stretch justify-center overflow-auto bg-app p-0 sm:min-h-[400px]">
+			<div class="relative flex min-h-75 flex-1 items-stretch justify-center overflow-auto bg-app p-0 sm:min-h-100">
 				<Switch
 					fallback={
 						<div class="flex w-full flex-col items-center justify-center gap-3 p-8 text-center text-secondary">
