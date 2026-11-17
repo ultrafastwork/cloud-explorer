@@ -154,6 +154,7 @@ export default function FileItem(props: FileItemProps) {
 		<div
 			data-component="FileItem"
 			data-item-id={props.item.id}
+			title={props.item.name}
 			onClick={handleClick}
 			onDblClick={(e) => {
 				e.stopPropagation();

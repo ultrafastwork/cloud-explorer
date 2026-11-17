@@ -3,6 +3,7 @@ import { createSignal, For, Show } from "solid-js";
 import { fileService } from "~/services/file-service";
 import type { Breadcrumb, FileSystemItem } from "~/types/explorer";
 import { focusOnMount } from "~/utils/dom";
+import FileName from "../FileName";
 
 interface PathBreadcrumbsProps {
 	breadcrumbs: Breadcrumb[];
@@ -38,11 +39,13 @@ function BreadcrumbItem(props: {
 			<button
 				type="button"
 				onClick={() => props.onNavigate(props.crumb.id)}
-				class={`max-w-[90px] truncate rounded px-1 py-0.5 transition-colors hover:bg-item-hover sm:max-w-[150px] ${
-					props.isLast ? "font-medium text-primary" : "text-secondary"
+				class={`rounded px-1 py-0.5 transition-colors hover:bg-item-hover ${
+					props.isLast
+						? "max-w-[140px] font-medium text-primary sm:max-w-[240px]"
+						: "max-w-[90px] text-secondary sm:max-w-[150px]"
 				}`}
 			>
-				{props.crumb.name}
+				<FileName name={props.crumb.name} />
 			</button>
 
 			<button
@@ -61,7 +64,7 @@ function BreadcrumbItem(props: {
 					class="fixed inset-0 z-40 cursor-default"
 					onClick={() => setIsOpen(false)}
 				/>
-				<div class="absolute top-full left-0 z-50 mt-1 flex min-w-[180px] animate-in flex-col rounded-lg border border-base-border bg-main py-1.5 shadow-2xl duration-100 fade-in zoom-in-95">
+				<div class="absolute top-full left-0 z-50 mt-1 flex max-h-[60vh] max-w-[min(320px,80vw)] min-w-[180px] animate-in flex-col overflow-y-auto rounded-lg border border-base-border bg-main py-1.5 shadow-2xl duration-100 fade-in zoom-in-95">
 					<div class="px-3 py-1 text-[10px] font-bold tracking-tight text-secondary uppercase opacity-50 select-none">
 						Subfolders
 					</div>
@@ -80,9 +83,9 @@ function BreadcrumbItem(props: {
 									props.onNavigate(folder.id);
 									setIsOpen(false);
 								}}
-								class="w-full truncate px-3 py-1.5 text-left text-xs text-primary transition-colors hover:bg-item-hover hover:text-accent"
+								class="w-full shrink-0 px-3 py-1.5 text-left text-xs text-primary transition-colors hover:bg-item-hover hover:text-accent"
 							>
-								{folder.name}
+								<FileName name={folder.name} />
 							</button>
 						)}
 					</For>

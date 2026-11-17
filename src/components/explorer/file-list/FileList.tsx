@@ -3,15 +3,16 @@ import { createSignal, For, Show } from "solid-js";
 import { createDragAndDrop } from "~/primitives/create-drag-and-drop";
 import { createSelectionBox } from "~/primitives/create-selection-box";
 import type { SelectFn } from "~/primitives/create-selection";
-import type {
-	FileSystemItem,
-	SortField,
-	SortOrder,
-	ViewMode,
+import {
+	FileType,
+	type FileSystemItem,
+	type SortField,
+	type SortOrder,
+	type ViewMode,
 } from "~/types/explorer";
 import { formatDateShort, formatSize } from "~/utils/format";
 import FileIcon from "../FileIcon";
-import HighlightedText from "../HighlightedText";
+import FileName from "../FileName";
 import DragGhost from "./DragGhost";
 import FileItem from "./FileItem";
 import FileListHeader from "./FileListHeader";
@@ -194,22 +195,21 @@ export default function FileList(props: FileListProps) {
 											<Show
 												when={props.renamingId === item.id}
 												fallback={
-													<span
-														class={`block truncate font-medium text-primary ${
+													<FileName
+														name={item.name}
+														query={props.searchQuery}
+														wrap={isGrid()}
+														class={`font-medium text-primary ${
 															isGrid()
 																? "px-1 text-center text-[11px] leading-tight"
 																: ""
 														}`}
-													>
-														<HighlightedText
-															text={item.name}
-															query={props.searchQuery}
-														/>
-													</span>
+													/>
 												}
 											>
 												<RenameInput
 													initialValue={item.name}
+													selectStem={item.type !== FileType.FOLDER}
 													onCommit={(value) => props.onRename(item.id, value)}
 													onCancel={props.onRenameCancel}
 													class="w-full"

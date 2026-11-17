@@ -72,6 +72,9 @@ export function toId(abs: string): string | null {
 
 const WINDOWS_RESERVED = /[<>:"|?*]/;
 
+/** Longest file or folder name, in UTF-8 bytes (the limit of ext4 and friends; NTFS allows more). */
+export const MAX_NAME_BYTES = 255;
+
 /** Validate a single file or folder name (no separators, no `.`/`..`). */
 export function validateName(name: unknown): string {
 	const value = typeof name === "string" ? name.trim() : "";
@@ -91,8 +94,12 @@ export function validateName(name: unknown): string {
 			'Names cannot contain < > : " | ? or *.',
 			400,
 		);
-	if (Buffer.byteLength(value) > 255)
-		throw new FsError("invalid_name", "The name is too long.", 400);
+	if (Buffer.byteLength(value) > MAX_NAME_BYTES)
+		throw new FsError(
+			"invalid_name",
+			`The name is too long (at most ${MAX_NAME_BYTES} bytes; non-Latin characters take 2-4 bytes each).`,
+			400,
+		);
 	return value;
 }
 

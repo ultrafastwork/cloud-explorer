@@ -4,7 +4,7 @@ import type { SelectFn } from "~/primitives/create-selection";
 import { fileService } from "~/services/file-service";
 import { notifyError } from "~/services/notify";
 import type { FileSystemItem, SelectMode } from "~/types/explorer";
-import HighlightedText from "../HighlightedText";
+import FileName from "../FileName";
 
 interface FileTreeItemProps {
 	item: FileSystemItem;
@@ -113,7 +113,7 @@ export default function FileTreeItem(props: FileTreeItemProps) {
 						type="button"
 						onClick={handleToggle}
 						tabIndex={-1}
-						class={`rounded p-1 transition-transform duration-200 hover:bg-item-hover ${
+						class={`shrink-0 rounded p-1 transition-transform duration-200 hover:bg-item-hover ${
 							isExpanded() ? "rotate-90" : ""
 						} ${isLoading() ? "animate-pulse" : ""}`}
 						aria-label={isExpanded() ? "Collapse" : "Expand"}
@@ -131,9 +131,11 @@ export default function FileTreeItem(props: FileTreeItemProps) {
 						}`}
 					/>
 
-					<span class="ml-0.5 flex-1 truncate">
-						<HighlightedText text={props.item.name} query={props.filterQuery} />
-					</span>
+					<FileName
+						name={props.item.name}
+						query={props.filterQuery}
+						class="ml-0.5 flex-1"
+					/>
 				</div>
 
 				<Show when={isExpanded()}>

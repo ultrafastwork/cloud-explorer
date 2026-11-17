@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import { createWriteStream } from "node:fs";
 import {
 	chmod,
@@ -518,10 +519,8 @@ export async function saveUpload(
 		);
 	if (declaredLength !== null && declaredLength > max) throw tooLarge();
 
-	const temp = path.join(
-		dir.abs,
-		`.${name}.${process.pid}.${Date.now()}.upload`,
-	);
+	// Not derived from `name`: a name near the length limit would make the temp name too long.
+	const temp = path.join(dir.abs, `.upload-${randomUUID()}.tmp`);
 	let received = 0;
 	const limiter = new Transform({
 		transform(chunk: Buffer, _encoding, callback) {

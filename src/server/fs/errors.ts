@@ -24,7 +24,7 @@ const NODE_ERRORS: Record<
 	EBUSY: ["busy", "The file or folder is in use.", 409],
 	ENOSPC: ["no_space", "Not enough disk space.", 507],
 	EROFS: ["read_only", "The file system is read-only.", 403],
-	ENAMETOOLONG: ["invalid_name", "The name is too long.", 400],
+	ENAMETOOLONG: ["invalid_name", "The name or path is too long.", 400],
 	ELOOP: ["symlink_loop", "Too many levels of symbolic links.", 400],
 };
 
