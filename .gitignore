@@ -1,0 +1,37 @@
+
+dist
+.solid
+.output
+.vercel
+.vinxi
+.netlify
+netlify
+
+# Environment
+.env
+.env*.local
+
+# dependencies
+/node_modules
+
+# Logs
+*.log
+
+# IDEs and editors
+/.idea
+.project
+.classpath
+*.launch
+.settings/
+
+# Temp
+scratch/
+temp-*.md
+
+# System Files
+.DS_Store
+Thumbs.db
+
+# AI
+.agents/tasks
+.agents/plans

@@ -1,0 +1,61 @@
+import { ArrowDown, ArrowUp } from "lucide-solid";
+import { Show } from "solid-js";
+import type { SortField, SortOrder } from "~/types/explorer";
+
+interface FileListHeaderProps {
+	sortField: SortField;
+	sortOrder: SortOrder;
+	onSortChange: (field: SortField) => void;
+}
+
+export default function FileListHeader(props: FileListHeaderProps) {
+	const SortIcon = (iconProps: { field: SortField }) => (
+		<Show
+			when={props.sortField === iconProps.field}
+			fallback={<ArrowUp class="h-3 w-3 opacity-0 group-hover:opacity-30" />}
+		>
+			<Show
+				when={props.sortOrder === "asc"}
+				fallback={<ArrowDown class="h-3 w-3 text-accent" />}
+			>
+				<ArrowUp class="h-3 w-3 text-accent" />
+			</Show>
+		</Show>
+	);
+
+	return (
+		<div
+			data-component="FileListHeader"
+			class="sticky top-0 z-20 flex items-center border-b border-base-border bg-sidebar px-4 py-2 text-xs font-bold text-secondary select-none"
+		>
+			<div
+				class="group flex flex-[3] cursor-pointer items-center gap-1 hover:text-accent"
+				onClick={() => props.onSortChange("name")}
+			>
+				<span>Name</span>
+				<SortIcon field="name" />
+			</div>
+			<div
+				class="group hidden flex-1 cursor-pointer items-center gap-1 hover:text-accent md:flex"
+				onClick={() => props.onSortChange("date")}
+			>
+				<span>Date Modified</span>
+				<SortIcon field="date" />
+			</div>
+			<div
+				class="group hidden flex-1 cursor-pointer items-center gap-1 hover:text-accent sm:flex"
+				onClick={() => props.onSortChange("type")}
+			>
+				<span>Type</span>
+				<SortIcon field="type" />
+			</div>
+			<div
+				class="group hidden w-24 cursor-pointer items-center justify-end gap-1 text-right hover:text-accent sm:flex"
+				onClick={() => props.onSortChange("size")}
+			>
+				<span>Size</span>
+				<SortIcon field="size" />
+			</div>
+		</div>
+	);
+}
