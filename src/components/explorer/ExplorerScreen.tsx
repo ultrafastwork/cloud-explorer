@@ -21,6 +21,7 @@ import type {
 } from "~/types/explorer";
 import AddressBar from "./AddressBar";
 import ContextMenu from "./ContextMenu";
+import Toaster from "./Toaster";
 import { buildContextMenuItems } from "./context-menu-builder";
 import MainContent from "./MainContent";
 import MultiSelectOverlay from "./MultiSelectOverlay";
@@ -81,7 +82,7 @@ export default function ExplorerScreen() {
 	const actions = createExplorerActions({
 		currentPathId,
 		selectedIds,
-		loadFolder: fs.loadFolder,
+		mutate: fs.mutate,
 		setSelectedIds,
 		navigate: nav.navigate,
 		setPreviewItem,
@@ -119,25 +120,6 @@ export default function ExplorerScreen() {
 			filter.setSortOrder("asc");
 		}
 	};
-
-	const handleSeedData = async () => {
-		await fileService.seedDemoData();
-		await fs.reloadCurrent();
-	};
-
-	const handleReset = () =>
-		askConfirm({
-			title: "Reset File System",
-			message:
-				"Are you sure you want to delete all user files and reset to empty state?",
-			confirmLabel: "Reset Everything",
-			danger: true,
-			action: async () => {
-				await fileService.resetToEmpty();
-				await fs.reloadCurrent();
-				setSelectedIds([]);
-			},
-		});
 
 	const confirmDeleteItems = () => {
 		const ids = selectedIds();
@@ -200,8 +182,7 @@ export default function ExplorerScreen() {
 			onNewFolder: newFolder,
 			onNewFile: newFile,
 			onUpload: fs.uploadFiles,
-			onSeedDemo: handleSeedData,
-			onResetSystem: handleReset,
+			onDownload: fileService.download,
 			onEmptyTrash: () =>
 				askConfirm({
 					title: "Empty Trash",
@@ -313,7 +294,6 @@ export default function ExplorerScreen() {
 							void fs.moveItems(sourceIds, targetId)
 						}
 						onUpload={(files) => void fs.uploadFiles(files)}
-						onSeedDemo={() => void handleSeedData()}
 						searchQuery={filter.searchQuery()}
 						isSelectMode={isSelectMode()}
 					/>
@@ -331,6 +311,7 @@ export default function ExplorerScreen() {
 					item={activePreviewItem()}
 					selectedCount={selectedIds().length}
 					onClose={() => setIsPreviewPanelOpen(false)}
+					onItemChanged={() => void fs.reloadCurrent()}
 				/>
 			</div>
 
@@ -354,7 +335,7 @@ export default function ExplorerScreen() {
 				onCut={() => cut(selectedIds())}
 				onDelete={confirmDeleteItems}
 				onShare={() =>
-					void navigator.clipboard?.writeText(selectedIds().join(", "))
+					void navigator.clipboard?.writeText(selectedIds().join("\n"))
 				}
 			/>
 
@@ -374,6 +355,8 @@ export default function ExplorerScreen() {
 				title={contextMenu.item?.name}
 				isMobile={isMobile()}
 			/>
+
+			<Toaster />
 
 			<ConfirmModal
 				isOpen={confirmConfig.isOpen}

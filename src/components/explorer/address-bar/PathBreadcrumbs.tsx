@@ -24,7 +24,9 @@ function BreadcrumbItem(props: {
 		const nextOpen = !isOpen();
 		setIsOpen(nextOpen);
 		if (nextOpen && subFolders().length === 0) {
-			setSubFolders(await fileService.getFolderChildren(props.crumb.id));
+			setSubFolders(
+				await fileService.getFolderChildren(props.crumb.id).catch(() => []),
+			);
 		}
 	};
 
@@ -95,11 +97,8 @@ export default function PathBreadcrumbs(props: PathBreadcrumbsProps) {
 	const [editValue, setEditValue] = createSignal("");
 	const [hasError, setHasError] = createSignal(false);
 
-	const fullPath = () =>
-		"Root" +
-		(props.breadcrumbs.length > 0
-			? "/" + props.breadcrumbs.map((b) => b.name).join("/")
-			: "");
+	/** The current location's id: its path relative to the explorer root, or a virtual name. */
+	const fullPath = () => props.breadcrumbs.at(-1)?.id ?? "/";
 
 	const startEdit = () => {
 		setEditValue(fullPath());
@@ -141,15 +140,6 @@ export default function PathBreadcrumbs(props: PathBreadcrumbsProps) {
 							class="scrollbar-hide flex w-full items-center gap-1 overflow-x-auto text-xs whitespace-nowrap text-secondary sm:text-sm"
 							onClick={(e) => e.stopPropagation()}
 						>
-							<button
-								type="button"
-								onClick={() => props.onNavigate("root")}
-								class="rounded px-1 py-0.5 font-semibold text-primary hover:bg-item-hover"
-							>
-								This PC
-							</button>
-							<ChevronRight class="h-3 w-3 shrink-0 text-secondary" />
-
 							<For each={props.breadcrumbs}>
 								{(crumb, index) => (
 									<BreadcrumbItem

@@ -2,7 +2,6 @@ import {
 	Archive,
 	Clipboard,
 	Copy,
-	Database,
 	FileArchive,
 	FileText,
 	FolderOpen,
@@ -11,12 +10,12 @@ import {
 	Pencil,
 	Pin,
 	PinOff,
-	RefreshCcw,
 	RotateCcw,
 	Scissors,
 	Trash,
 	Trash2,
 	CloudUpload,
+	Download,
 } from "lucide-solid";
 import { fileService } from "~/services/file-service";
 import { FileType, type FileSystemItem } from "~/types/explorer";
@@ -43,8 +42,7 @@ interface MenuBuilderParams {
 	onNewFolder: () => void;
 	onNewFile?: () => void;
 	onUpload: (files: FileList) => void;
-	onSeedDemo: () => void;
-	onResetSystem: () => void;
+	onDownload: (item: FileSystemItem) => void;
 	onEmptyTrash: () => void;
 }
 
@@ -77,8 +75,15 @@ export function buildContextMenuItems(p: MenuBuilderParams): ContextMenuItem[] {
 			{ label: "Properties", icon: Info, action: p.onOpenProperties },
 		);
 
+		if (item.type !== FileType.FOLDER)
+			res.push({
+				label: "Download",
+				icon: Download,
+				action: () => p.onDownload(item),
+			});
+		res.push({ label: "Compress (Zip)", icon: FileArchive, action: p.onZip });
+
 		if (item.type === FileType.FOLDER) {
-			res.push({ label: "Compress (Zip)", icon: FileArchive, action: p.onZip });
 			const isPinned = fileService.isPinned(item.id);
 			res.push({
 				label: isPinned ? "Unpin from Quick Access" : "Pin to Quick Access",
@@ -107,20 +112,11 @@ export function buildContextMenuItems(p: MenuBuilderParams): ContextMenuItem[] {
 				icon: FileText,
 				action: p.onNewFile,
 			});
-		res.push(
-			{
-				label: "Upload Files",
-				icon: CloudUpload,
-				action: () => pickFiles(p.onUpload),
-			},
-			{ label: "Seed Demo Data", icon: Database, action: p.onSeedDemo },
-			{
-				label: "Reset System",
-				icon: RefreshCcw,
-				danger: true,
-				action: p.onResetSystem,
-			},
-		);
+		res.push({
+			label: "Upload Files",
+			icon: CloudUpload,
+			action: () => pickFiles(p.onUpload),
+		});
 	}
 
 	if (p.hasClipboard && !p.isAtTrash)

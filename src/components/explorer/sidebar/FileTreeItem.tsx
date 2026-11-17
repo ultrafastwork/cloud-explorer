@@ -2,6 +2,7 @@ import { ChevronRight, Folder } from "lucide-solid";
 import { createSignal, For, Match, Show, Switch } from "solid-js";
 import type { SelectFn } from "~/primitives/create-selection";
 import { fileService } from "~/services/file-service";
+import { notifyError } from "~/services/notify";
 import type { FileSystemItem, SelectMode } from "~/types/explorer";
 import HighlightedText from "../HighlightedText";
 
@@ -38,6 +39,8 @@ export default function FileTreeItem(props: FileTreeItemProps) {
 		try {
 			setChildren(await fileService.getFolderChildren(props.item.id));
 			setHasLoaded(true);
+		} catch (error) {
+			notifyError(error, "Failed to load subfolders.");
 		} finally {
 			setIsLoading(false);
 		}

@@ -2,18 +2,21 @@ import type { LucideIcon } from "lucide-solid";
 import {
 	Activity,
 	Clock,
-	Cloud,
+	HardDrive,
 	House,
+	LogOut,
 	Search,
 	Star,
 	Trash2,
 	X,
 } from "lucide-solid";
-import { createSignal, For, Show } from "solid-js";
+import { createSignal, For, onMount, Show } from "solid-js";
 import { Dynamic } from "solid-js/web";
 import type { SelectFn } from "~/primitives/create-selection";
+import { getSystemStats } from "~/server/system";
+import { logout } from "~/server/session";
 import { fileService } from "~/services/file-service";
-import { FileType } from "~/types/explorer";
+import { FileType, ROOT_ID, type FileSystemItem } from "~/types/explorer";
 import FileTreeItem from "./sidebar/FileTreeItem";
 
 interface SidebarProps {
@@ -75,25 +78,47 @@ function SectionLabel(props: { label: string }) {
 	);
 }
 
-const TREE_ROOTS = [
-	{
-		id: "root",
-		name: "File System (/)",
-		type: FileType.FOLDER,
-		updatedAt: "",
-		parentId: null,
-	},
-	{
-		id: "opt",
-		name: "Data Partition",
-		type: FileType.FOLDER,
-		updatedAt: "",
-		parentId: "root",
-	},
-];
+const rootItem = (name: string): FileSystemItem => ({
+	id: ROOT_ID,
+	name,
+	type: FileType.FOLDER,
+	updatedAt: "",
+	parentId: null,
+});
 
 export default function Sidebar(props: SidebarProps) {
 	const [filterQuery, setFilterQuery] = createSignal("");
+	const [root, setRoot] = createSignal(rootItem("Root"));
+	const [rootPath, setRootPath] = createSignal("");
+	const [storage, setStorage] = createSignal<{
+		used: number;
+		total: number;
+	} | null>(null);
+
+	onMount(() => {
+		fileService
+			.getRootInfo()
+			.then((info) => {
+				setRoot(rootItem(info.name));
+				setRootPath(info.path);
+			})
+			.catch(() => {});
+		getSystemStats()
+			.then((stats) =>
+				setStorage(stats.storage.total > 0 ? stats.storage : null),
+			)
+			.catch(() => {});
+	});
+
+	const storagePercent = () => {
+		const s = storage();
+		return s ? Math.min(100, Math.round((s.used / s.total) * 100)) : 0;
+	};
+
+	const handleLogout = async () => {
+		await logout().catch(() => {});
+		window.location.href = "/login";
+	};
 
 	const handleNav = (id: string) => {
 		props.onNavigate(id);
@@ -162,8 +187,8 @@ export default function Sidebar(props: SidebarProps) {
 					<SidebarItem
 						icon={House}
 						label="Home"
-						active={props.currentPathId === "active_user"}
-						onClick={() => handleNav("active_user")}
+						active={props.currentPathId === ROOT_ID}
+						onClick={() => handleNav(ROOT_ID)}
 					/>
 					<For each={fileService.pinnedItems()}>
 						{(item) => (
@@ -202,11 +227,11 @@ export default function Sidebar(props: SidebarProps) {
 						onClick={() => handleNav("system_stats")}
 					/>
 
-					<SectionLabel label="This PC" />
-					<For each={TREE_ROOTS}>
-						{(root) => (
+					<SectionLabel label="Folders" />
+					<Show when={root()} keyed>
+						{(item) => (
 							<FileTreeItem
-								item={root}
+								item={item}
 								level={0}
 								currentPathId={props.currentPathId}
 								selectedIds={props.selectedIds}
@@ -217,38 +242,41 @@ export default function Sidebar(props: SidebarProps) {
 								filterQuery={filterQuery()}
 							/>
 						)}
-					</For>
-
-					<SectionLabel label="Network" />
-					<SidebarItem
-						icon={Cloud}
-						iconClass="text-accent"
-						label="VPS - 192.168.1.10"
-						active={props.currentPathId === "network_vps"}
-						onClick={() => handleNav("network_vps")}
-					/>
+					</Show>
 				</div>
 
-				{/* Storage indicator */}
-				<div
-					class="cursor-pointer border-t border-base-border bg-sidebar p-4 transition-colors hover:bg-item-hover/50"
-					title="VPS Cloud Storage: 22.4 GB used of 50 GB. Click to view performance."
-					onClick={() => handleNav("system_stats")}
+				{/* Storage indicator (volume holding the explorer root) */}
+				<Show when={storage()}>
+					{(s) => (
+						<div
+							class="cursor-pointer border-t border-base-border bg-sidebar p-4 transition-colors hover:bg-item-hover/50"
+							title={`${rootPath()}: ${s().used} GB used of ${s().total} GB. Click to view performance.`}
+							onClick={() => handleNav("system_stats")}
+						>
+							<div class="mb-2 flex items-center gap-2">
+								<HardDrive class="h-4 w-4 text-secondary" />
+								<span class="text-xs font-medium text-secondary">Storage</span>
+							</div>
+							<div class="mb-1.5 h-1.5 w-full overflow-hidden rounded-full bg-base-border">
+								<div
+									class={`h-1.5 rounded-full transition-all duration-500 ${storagePercent() >= 90 ? "bg-red-500" : "bg-accent"}`}
+									style={{ width: `${storagePercent()}%` }}
+								/>
+							</div>
+							<div class="flex justify-between text-[10px] text-secondary">
+								<span>{s().used} GB used</span>
+								<span>{s().total} GB total</span>
+							</div>
+						</div>
+					)}
+				</Show>
+				<button
+					type="button"
+					onClick={() => void handleLogout()}
+					class="flex items-center gap-3 border-t border-base-border px-4 py-2.5 text-left text-xs text-secondary transition-colors hover:bg-item-hover hover:text-primary"
 				>
-					<div class="mb-2 flex items-center gap-2">
-						<Cloud class="h-4 w-4 text-secondary" />
-						<span class="text-xs font-medium text-secondary">
-							Cloud Storage
-						</span>
-					</div>
-					<div class="mb-1.5 h-1.5 w-full overflow-hidden rounded-full bg-base-border">
-						<div class="h-1.5 w-[45%] rounded-full bg-accent transition-all duration-500" />
-					</div>
-					<div class="flex justify-between text-[10px] text-secondary">
-						<span>22.4 GB used</span>
-						<span>50 GB total</span>
-					</div>
-				</div>
+					<LogOut class="h-4 w-4" /> Sign out
+				</button>
 			</aside>
 		</>
 	);

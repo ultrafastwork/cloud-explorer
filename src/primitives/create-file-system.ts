@@ -1,5 +1,6 @@
 import { batch, createEffect, createSignal, on, type Accessor } from "solid-js";
 import { fileService } from "~/services/file-service";
+import { notify, notifyError } from "~/services/notify";
 import type { Breadcrumb, FileSystemItem } from "~/types/explorer";
 
 export function createFileSystem(currentPathId: Accessor<string>) {
@@ -19,7 +20,7 @@ export function createFileSystem(currentPathId: Accessor<string>) {
 			const [folderItems, pathItems] = await Promise.all([
 				fileService.getItems(id),
 				fileService.getPath(id),
-				// Pins can change through deletes, resets, renames — keep the sidebar in sync.
+				// Pins can change through deletes, moves, renames — keep the sidebar in sync.
 				fileService.refreshPinned(),
 			]);
 			if (token !== loadToken) return;
@@ -28,7 +29,9 @@ export function createFileSystem(currentPathId: Accessor<string>) {
 				setBreadcrumbs(pathItems.map((i) => ({ id: i.id, name: i.name })));
 			});
 		} catch (error) {
-			console.error("Failed to load folder", error);
+			if (token !== loadToken) return;
+			setItems([]);
+			notifyError(error, "Failed to open the folder.");
 		} finally {
 			if (token === loadToken) setIsLoading(false);
 		}
@@ -46,32 +49,28 @@ export function createFileSystem(currentPathId: Accessor<string>) {
 
 	/** Run a mutation, then reload the current folder (spinner shown meanwhile). */
 	const mutate = async (label: string, run: () => Promise<unknown>) => {
+		setIsLoading(true);
 		try {
-			setIsLoading(true);
 			await run();
-			await reloadCurrent();
 		} catch (error) {
-			console.error(`Failed to ${label}`, error);
-			setIsLoading(false);
+			notifyError(error, `Failed to ${label}.`);
 		}
+		await reloadCurrent();
 	};
 
-	const createFolder = async (parentId: string, name = "New Folder") => {
-		const newItem = await fileService.createFolder(parentId, name);
-		await loadFolder(parentId);
-		setRenamingId(newItem.id);
-		return newItem;
-	};
-
-	const createFile = async (
+	const create = async (
 		parentId: string,
-		name = "New Document.txt",
-		content = "",
+		run: () => Promise<FileSystemItem>,
 	) => {
-		const newItem = await fileService.createFile(parentId, name, content);
-		await loadFolder(parentId);
-		setRenamingId(newItem.id);
-		return newItem;
+		try {
+			const newItem = await run();
+			await loadFolder(parentId);
+			setRenamingId(newItem.id);
+			return newItem;
+		} catch (error) {
+			notifyError(error);
+			return null;
+		}
 	};
 
 	const renameItem = async (id: string, newName: string) => {
@@ -83,19 +82,12 @@ export function createFileSystem(currentPathId: Accessor<string>) {
 		}
 
 		try {
+			// The id is the path, so it changes with the name.
 			const updated = await fileService.renameItem(id, name);
-			if (updated) {
-				setItems((prev) =>
-					prev.map((i) =>
-						i.id === id
-							? { ...i, name: updated.name, updatedAt: updated.updatedAt }
-							: i,
-					),
-				);
-				if (fileService.isPinned(id)) void fileService.refreshPinned();
-			}
+			setItems((prev) => prev.map((i) => (i.id === id ? updated : i)));
+			if (fileService.isPinned(id)) void fileService.refreshPinned();
 		} catch (error) {
-			console.error("Failed to rename", error);
+			notifyError(error, "Failed to rename.");
 		} finally {
 			setRenamingId(null);
 		}
@@ -108,8 +100,15 @@ export function createFileSystem(currentPathId: Accessor<string>) {
 		isLoading,
 		loadFolder,
 		reloadCurrent,
-		createFolder,
-		createFile,
+		mutate,
+		createFolder: (parentId: string, name = "New Folder") =>
+			create(parentId, () => fileService.createFolder(parentId, name)),
+		createFile: (
+			parentId: string,
+			name = "New Text Document.txt",
+			content = "",
+		) =>
+			create(parentId, () => fileService.createFile(parentId, name, content)),
 		renameItem,
 		moveItems: (sourceIds: string[], targetId: string) =>
 			mutate("move items", () =>
@@ -119,9 +118,15 @@ export function createFileSystem(currentPathId: Accessor<string>) {
 			mutate("delete items", () => fileService.deleteItems(ids)),
 		restoreItems: (ids: string[]) =>
 			mutate("restore items", () => fileService.restoreItems(ids)),
-		emptyTrash: () => mutate("empty trash", () => fileService.emptyTrash()),
-		uploadFiles: (files: FileList | File[]) =>
-			mutate("upload", () => fileService.uploadFiles(currentPathId(), files)),
+		emptyTrash: () => mutate("empty the Trash", () => fileService.emptyTrash()),
+		uploadFiles: (files: FileList | File[]) => {
+			const count = files.length;
+			const target = currentPathId();
+			return mutate("upload", async () => {
+				await fileService.uploadFiles(target, files);
+				notify(`Uploaded ${count} file${count === 1 ? "" : "s"}.`);
+			});
+		},
 		renamingId,
 		setRenamingId,
 	};

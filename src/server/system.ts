@@ -6,6 +6,8 @@ import { statfs } from "node:fs/promises";
 import os from "node:os";
 import { getRequestEvent } from "solid-js/web";
 import type { SystemStats } from "~/types/explorer";
+import { requireAuth } from "./auth";
+import { ROOT_DIR } from "./fs/config";
 
 const formatUptime = (seconds: number): string => {
 	const days = Math.floor(seconds / (3600 * 24));
@@ -51,10 +53,10 @@ const requestPort = (): string | undefined => {
 
 const gb = (bytes: number) => Number((bytes / 1024 ** 3).toFixed(1));
 
-/** Disk usage of the volume the server runs from. */
+/** Disk usage of the volume holding the explorer root. */
 const getDiskUsage = async (): Promise<SystemStats["storage"]> => {
 	try {
-		const { blocks, bsize, bavail } = await statfs(process.cwd());
+		const { blocks, bsize, bavail } = await statfs(ROOT_DIR);
 		const total = blocks * bsize;
 		return { used: gb(total - bavail * bsize), total: gb(total) };
 	} catch {
@@ -63,6 +65,9 @@ const getDiskUsage = async (): Promise<SystemStats["storage"]> => {
 };
 
 export async function getSystemStats(): Promise<SystemStats> {
+	await requireAuth().catch((error: Error) => {
+		throw new Error(error.message);
+	});
 	const totalMem = os.totalmem();
 	const usedMem = totalMem - os.freemem();
 

@@ -1,28 +1,29 @@
 import { fileService } from "~/services/file-service";
+import { notifyError } from "~/services/notify";
 import { FileType, type FileSystemItem } from "~/types/explorer";
 
 interface ExplorerActionsOptions {
 	currentPathId: () => string;
 	selectedIds: () => string[];
-	loadFolder: (id: string) => Promise<void>;
 	setSelectedIds: (ids: string[]) => void;
 	navigate: (id: string) => void;
 	setPreviewItem: (item: FileSystemItem | null) => void;
 	setRenamingId: (id: string | null) => void;
+	mutate: (label: string, run: () => Promise<unknown>) => Promise<void>;
 	deleteItems: (ids: string[]) => Promise<void>;
 	restoreItems: (ids: string[]) => Promise<void>;
 }
 
 export function createExplorerActions(options: ExplorerActionsOptions) {
 	const isAtTrash = () => options.currentPathId() === "trash";
-	const reload = () => options.loadFolder(options.currentPathId());
 
 	const handleOpen = (item: FileSystemItem) => {
 		if (item.type === FileType.FOLDER) {
+			if (isAtTrash()) return;
 			options.navigate(item.id);
 			options.setSelectedIds([]);
 		} else if (!isAtTrash()) {
-			void fileService.trackActivity(item.id);
+			void fileService.trackActivity(item.id).catch(() => {});
 			options.setPreviewItem(item);
 		}
 	};
@@ -37,9 +38,10 @@ export function createExplorerActions(options: ExplorerActionsOptions) {
 	const handlePermanentDelete = async (ids?: string[]) => {
 		const targetIds = ids?.length ? ids : options.selectedIds();
 		if (targetIds.length === 0) return;
-		await fileService.deletePermanently(targetIds);
-		await reload();
 		options.setSelectedIds([]);
+		await options.mutate("delete permanently", () =>
+			fileService.deletePermanently(targetIds),
+		);
 	};
 
 	const handleRestore = () => {
@@ -52,20 +54,22 @@ export function createExplorerActions(options: ExplorerActionsOptions) {
 	const handleZip = async () => {
 		const ids = options.selectedIds();
 		if (ids.length === 0) return;
-		await fileService.zipItems(ids);
-		await reload();
 		options.setSelectedIds([]);
+		await options.mutate("compress", () => fileService.zipItems(ids));
 	};
 
 	const handleUnzip = async (id: string) => {
-		await fileService.unzipItem(id);
-		await reload();
 		options.setSelectedIds([]);
+		await options.mutate("extract", () => fileService.unzipItem(id));
 	};
 
 	const togglePin = async (id: string) => {
-		if (fileService.isPinned(id)) await fileService.unpinItem(id);
-		else await fileService.pinItem(id);
+		try {
+			if (fileService.isPinned(id)) await fileService.unpinItem(id);
+			else await fileService.pinItem(id);
+		} catch (error) {
+			notifyError(error);
+		}
 	};
 
 	const startRenaming = (id: string) => options.setRenamingId(id);

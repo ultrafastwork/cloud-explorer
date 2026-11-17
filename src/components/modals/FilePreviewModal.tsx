@@ -6,10 +6,10 @@ import {
 	SquarePen,
 	X,
 } from "lucide-solid";
-import { createSignal, Match, Show, Switch } from "solid-js";
+import { createResource, createSignal, Match, Show, Switch } from "solid-js";
 import { fileService } from "~/services/file-service";
 import { FileType, type FileSystemItem } from "~/types/explorer";
-import { downloadText, focusOnMount } from "~/utils/dom";
+import { focusOnMount } from "~/utils/dom";
 import { formatDate } from "~/utils/format";
 
 interface FilePreviewModalProps {
@@ -28,37 +28,45 @@ function FilePreviewModalContent(props: {
 }) {
 	// `props.item` is fixed for this instance: the parent re-creates it per item (keyed <Show>).
 	const [isEditing, setIsEditing] = createSignal(false);
-	const [editContent, setEditContent] = createSignal(props.item.content || "");
+	const [editContent, setEditContent] = createSignal("");
 	const [isSaving, setIsSaving] = createSignal(false);
 	const [saveError, setSaveError] = createSignal<string | null>(null);
 
-	const isEditable = () =>
-		props.item.type === FileType.TEXT || props.item.type === FileType.CODE;
-	const hasInlineImage = () =>
-		!!props.item.content &&
-		(props.item.content.startsWith("data:") ||
-			props.item.content.startsWith("http"));
+	const mediaUrl = fileService.fileUrl(props.item.id);
+	const isMedia = [FileType.IMAGE, FileType.VIDEO, FileType.AUDIO].includes(
+		props.item.type,
+	);
+
+	// Anything that isn't media is tried as text; the server says if it's binary or too large.
+	const [text] = createResource(
+		() => (isMedia ? null : props.item.id),
+		(id) => fileService.readTextFile(id),
+	);
+	const textContent = () => (text.error ? null : (text()?.content ?? null));
+	const isEditable = () => textContent() !== null;
+
+	const startEditing = () => {
+		setEditContent(textContent() ?? "");
+		setIsEditing(true);
+	};
 
 	const handleSave = async () => {
 		setIsSaving(true);
 		setSaveError(null);
 		try {
-			await fileService.updateContent(props.item.id, editContent());
+			await fileService.writeTextFile(props.item.id, editContent());
 			setIsEditing(false);
 			props.onClose(true);
-		} catch {
-			setSaveError("Failed to save changes.");
+		} catch (error) {
+			setSaveError(
+				error instanceof Error ? error.message : "Failed to save changes.",
+			);
 		} finally {
 			setIsSaving(false);
 		}
 	};
 
-	const handleDownload = () =>
-		downloadText(
-			props.item.name,
-			props.item.content ||
-				`[Content of ${props.item.name}]\nSize: ${props.item.size || 0} bytes\nModified: ${props.item.updatedAt}`,
-		);
+	const handleDownload = () => fileService.download(props.item);
 
 	return (
 		<div
@@ -97,7 +105,7 @@ function FilePreviewModalContent(props: {
 					<Show when={isEditable() && !isEditing()}>
 						<button
 							type="button"
-							onClick={() => setIsEditing(true)}
+							onClick={startEditing}
 							class="flex min-h-[36px] items-center gap-1 rounded-md border border-base-border bg-main px-2.5 py-1 text-xs font-semibold text-primary transition-colors hover:bg-item-hover sm:px-3"
 						>
 							<SquarePen class="h-3.5 w-3.5" /> Edit
@@ -118,47 +126,47 @@ function FilePreviewModalContent(props: {
 			<div class="relative flex min-h-[300px] flex-1 items-stretch justify-center overflow-auto bg-app p-0 sm:min-h-[400px]">
 				<Switch
 					fallback={
-						<div class="flex w-full flex-col items-center justify-center p-8 text-center text-secondary">
-							<p class="mb-2 text-sm">
-								Preview not available for this file type.
+						<div class="flex w-full flex-col items-center justify-center gap-3 p-8 text-center text-secondary">
+							<p class="max-w-sm text-sm">
+								{text.error
+									? (text.error as Error).message
+									: "This file can't be previewed here."}
 							</p>
 							<span class="rounded-md bg-item-hover px-2.5 py-1 text-xs uppercase">
 								{props.item.type}
 							</span>
+							<button
+								type="button"
+								onClick={handleDownload}
+								class="mt-2 rounded-lg bg-accent px-4 py-2 text-xs font-medium text-accent-text shadow-xs transition-all hover:bg-accent-hover"
+							>
+								Download
+							</button>
 						</div>
 					}
 				>
 					<Match when={props.item.type === FileType.IMAGE}>
 						<div class="flex w-full flex-col items-center justify-center p-6 text-center">
-							<Show
-								when={hasInlineImage()}
-								fallback={
-									<div class="flex w-full max-w-sm flex-col items-center justify-center rounded-xl border border-base-border bg-main p-8 shadow-xs">
-										<div class="mb-4 flex h-20 w-20 items-center justify-center rounded-2xl bg-purple-500/10 text-purple-500">
-											<ImageIcon class="h-10 w-10" />
-										</div>
-										<h4 class="mb-1 text-sm font-semibold text-primary">
-											{props.item.name}
-										</h4>
-										<p class="mb-4 text-xs text-secondary">
-											Image Asset (Vector / Binary)
-										</p>
-										<button
-											type="button"
-											onClick={handleDownload}
-											class="rounded-lg bg-accent px-4 py-2 text-xs font-medium text-accent-text shadow-xs transition-all hover:bg-accent-hover"
-										>
-											Download Image File
-										</button>
-									</div>
-								}
-							>
-								<img
-									src={props.item.content}
-									alt={props.item.name}
-									class="max-h-[70vh] max-w-full rounded-md object-contain shadow-md"
-								/>
-							</Show>
+							<img
+								src={mediaUrl}
+								alt={props.item.name}
+								class="max-h-[70vh] max-w-full rounded-md object-contain shadow-md"
+							/>
+						</div>
+					</Match>
+					<Match when={props.item.type === FileType.VIDEO}>
+						<div class="flex w-full items-center justify-center bg-black p-2">
+							<video src={mediaUrl} controls class="max-h-[70vh] max-w-full" />
+						</div>
+					</Match>
+					<Match when={props.item.type === FileType.AUDIO}>
+						<div class="flex w-full items-center justify-center p-6">
+							<audio src={mediaUrl} controls class="w-full max-w-md" />
+						</div>
+					</Match>
+					<Match when={text.loading}>
+						<div class="flex w-full items-center justify-center">
+							<div class="h-8 w-8 animate-spin rounded-full border-[3px] border-accent/20 border-t-accent" />
 						</div>
 					</Match>
 					<Match when={isEditable()}>
@@ -167,7 +175,7 @@ function FilePreviewModalContent(props: {
 								when={isEditing()}
 								fallback={
 									<div class="w-full overflow-auto bg-main p-4 font-mono text-xs whitespace-pre-wrap text-primary select-text sm:p-6 sm:text-sm">
-										{props.item.content || "No content available for preview."}
+										{textContent() || "This file is empty."}
 									</div>
 								}
 							>

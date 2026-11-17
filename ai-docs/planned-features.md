@@ -2,9 +2,9 @@
 
 ## 🚀 High Priority
 
-- **Real File API Support**: Integration with `showDirectoryPicker` to browse actual disk files.
+- **Conflict Prompts**: Ask replace / skip / keep both on paste and upload (currently always keeps both).
+- **Upload Progress**: Per-file progress for large uploads (uploads are already streamed).
 - **Advanced Keyboard Navigation**: Implement focus-only navigation (dotted box) separate from selection.
-- **System Information Dashboard**: Detailed VPS stats like CPU/RAM usage in a special view.
 
 ## 🛠️ Enhancements
 

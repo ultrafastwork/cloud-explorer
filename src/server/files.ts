@@ -1,14 +1,18 @@
 "use server";
 
-// Every export in this file is a public RPC (SolidStart server function) — the replacement for the
-// former Hono `/api/files` routes. Inputs come from the network, so they are normalized first.
+// Every export in this file is a public RPC (SolidStart server function). Each one checks the
+// session first; ids are validated and sandboxed by the file service. Failures reach the client
+// as a plain Error whose message is safe to show.
 
 import type {
 	ClipboardOperation,
 	FileSystemItem,
-	UploadPayload,
+	RootInfo,
+	TextFileContent,
 } from "~/types/explorer";
-import { fileStore } from "./file-store";
+import { requireAuth } from "./auth";
+import { toFsError } from "./fs/errors";
+import * as fs from "./fs/service";
 
 const str = (value: unknown, fallback = "") =>
 	typeof value === "string" ? value : fallback;
@@ -17,39 +21,43 @@ const ids = (value: unknown): string[] =>
 		? value.filter((v): v is string => typeof v === "string")
 		: [];
 
-export async function getItems(parentId: string): Promise<FileSystemItem[]> {
-	return fileStore.getItems(str(parentId, "root"));
+async function guarded<T>(run: () => Promise<T> | T): Promise<T> {
+	try {
+		await requireAuth();
+		return await run();
+	} catch (error) {
+		throw new Error(toFsError(error).message);
+	}
 }
 
-export async function getItem(id: string): Promise<FileSystemItem | null> {
-	return fileStore.getItem(str(id)) ?? null;
+export async function getRootInfo(): Promise<RootInfo> {
+	return guarded(() => fs.getRootInfo());
+}
+
+export async function getItems(parentId: string): Promise<FileSystemItem[]> {
+	return guarded(() => fs.getItems(str(parentId, "/")));
 }
 
 export async function getPath(id: string): Promise<FileSystemItem[]> {
-	return fileStore.getPath(str(id, "root"));
+	return guarded(() => fs.getPath(str(id, "/")));
 }
 
 export async function resolvePath(path: string): Promise<string | null> {
-	return fileStore.resolvePath(str(path));
-}
-
-export async function getPinnedItems(): Promise<FileSystemItem[]> {
-	return fileStore.getPinnedItems();
+	return guarded(() => fs.resolvePathInput(str(path)));
 }
 
 export async function getFolderChildren(
 	parentId: string,
 ): Promise<FileSystemItem[]> {
-	return fileStore.getFolderChildren(str(parentId, "root"));
+	return guarded(() => fs.getFolderChildren(str(parentId, "/")));
 }
 
 export async function createFolder(
 	parentId: string,
 	name?: string,
 ): Promise<FileSystemItem> {
-	return fileStore.createFolder(
-		str(parentId, "root"),
-		str(name) || "New Folder",
+	return guarded(() =>
+		fs.createFolder(str(parentId, "/"), str(name) || "New Folder"),
 	);
 }
 
@@ -58,27 +66,31 @@ export async function createFile(
 	name?: string,
 	content?: string,
 ): Promise<FileSystemItem> {
-	return fileStore.createFile(
-		str(parentId, "root"),
-		str(name) || "New Document.txt",
-		str(content),
+	return guarded(() =>
+		fs.createFile(
+			str(parentId, "/"),
+			str(name) || "New Text Document.txt",
+			str(content),
+		),
 	);
 }
 
 export async function renameItem(
 	id: string,
 	name: string,
-): Promise<FileSystemItem | null> {
-	const trimmed = str(name).trim();
-	if (!trimmed) return null;
-	return fileStore.renameItem(str(id), trimmed);
+): Promise<FileSystemItem> {
+	return guarded(() => fs.renameItem(str(id), str(name)));
 }
 
-export async function updateContent(
+export async function readTextFile(id: string): Promise<TextFileContent> {
+	return guarded(() => fs.readText(str(id)));
+}
+
+export async function writeTextFile(
 	id: string,
 	content: string,
-): Promise<FileSystemItem | null> {
-	return fileStore.updateContent(str(id), str(content));
+): Promise<FileSystemItem> {
+	return guarded(() => fs.writeText(str(id), str(content)));
 }
 
 export async function pasteItems(
@@ -86,72 +98,72 @@ export async function pasteItems(
 	targetParentId: string,
 	operation: ClipboardOperation,
 ): Promise<void> {
-	fileStore.pasteItems(
-		ids(sourceIds),
-		str(targetParentId, "root"),
-		operation === "move" ? "move" : "copy",
+	return guarded(() =>
+		fs.pasteItems(
+			ids(sourceIds),
+			str(targetParentId, "/"),
+			operation === "move" ? "move" : "copy",
+		),
 	);
 }
 
 export async function deleteItems(itemIds: string[]): Promise<void> {
-	fileStore.deleteItems(ids(itemIds));
+	return guarded(() => fs.trashItems(ids(itemIds)));
 }
 
 export async function deletePermanently(itemIds: string[]): Promise<void> {
-	fileStore.deletePermanently(ids(itemIds));
+	return guarded(() => fs.deletePermanently(ids(itemIds)));
 }
 
 export async function restoreItems(itemIds: string[]): Promise<void> {
-	fileStore.restoreItems(ids(itemIds));
+	return guarded(() => fs.restoreItems(ids(itemIds)));
 }
 
 export async function emptyTrash(): Promise<void> {
-	fileStore.emptyTrash();
+	return guarded(() => fs.emptyTrash());
 }
 
-export async function uploadFiles(
-	parentId: string,
-	files: UploadPayload[],
-): Promise<FileSystemItem[]> {
-	const payloads = (Array.isArray(files) ? files : [])
-		.filter((f) => f && typeof f.name === "string" && f.name.trim())
-		.map((f) => ({
-			name: f.name,
-			type: str(f.type),
-			size: typeof f.size === "number" && f.size >= 0 ? f.size : 0,
-			content: str(f.content),
-		}));
-	return fileStore.uploadFiles(str(parentId, "root"), payloads);
+export async function zipItems(itemIds: string[]): Promise<FileSystemItem> {
+	return guarded(() => fs.zipItems(ids(itemIds)));
 }
 
-export async function zipItems(
-	itemIds: string[],
-): Promise<FileSystemItem | null> {
-	return fileStore.zipItems(ids(itemIds));
+export async function unzipItem(id: string): Promise<FileSystemItem> {
+	return guarded(() => fs.unzipItem(str(id)));
 }
 
-export async function unzipItem(id: string): Promise<FileSystemItem | null> {
-	return fileStore.unzipItem(str(id));
+export async function chmodItem(
+	id: string,
+	mode: string,
+	recursive?: boolean,
+	fileMode?: string,
+): Promise<FileSystemItem> {
+	return guarded(() =>
+		fs.chmodItem(str(id), {
+			mode: str(mode),
+			recursive: recursive === true,
+			fileMode: fileMode === undefined ? undefined : str(fileMode),
+		}),
+	);
+}
+
+export async function getPinnedItems(): Promise<FileSystemItem[]> {
+	return guarded(() => fs.getPinnedItems());
 }
 
 export async function pinItem(id: string): Promise<FileSystemItem[]> {
-	fileStore.pinItem(str(id));
-	return fileStore.getPinnedItems();
+	return guarded(async () => {
+		await fs.pinItem(str(id));
+		return fs.getPinnedItems();
+	});
 }
 
 export async function unpinItem(id: string): Promise<FileSystemItem[]> {
-	fileStore.unpinItem(str(id));
-	return fileStore.getPinnedItems();
+	return guarded(async () => {
+		await fs.unpinItem(str(id));
+		return fs.getPinnedItems();
+	});
 }
 
 export async function trackActivity(id: string): Promise<void> {
-	fileStore.trackActivity(str(id));
-}
-
-export async function seedDemoData(): Promise<void> {
-	fileStore.seedDemoData();
-}
-
-export async function resetToEmpty(): Promise<void> {
-	fileStore.resetToEmpty();
+	return guarded(() => fs.trackActivity(str(id)));
 }

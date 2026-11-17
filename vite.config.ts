@@ -77,7 +77,7 @@ export default defineConfig({
 	plugins: [
 		stripDataComponent(),
 		lucidePerIconImports(),
-		solidStart({ ssr: true }),
+		solidStart({ ssr: true, middleware: "./src/middleware.ts" }),
 		nitro(),
 		tailwindcss(),
 	],

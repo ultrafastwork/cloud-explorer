@@ -1,4 +1,4 @@
-import { CloudUpload, Database } from "lucide-solid";
+import { CloudUpload } from "lucide-solid";
 import { createSignal, For, Show } from "solid-js";
 import { createDragAndDrop } from "~/primitives/create-drag-and-drop";
 import { createSelectionBox } from "~/primitives/create-selection-box";
@@ -35,7 +35,6 @@ export interface FileListProps {
 	cutItemIds: string[];
 	onMove: (sourceIds: string[], targetId: string) => void;
 	onUpload: (files: FileList) => void;
-	onSeedDemo?: () => void;
 	searchQuery: string;
 	isSelectMode: boolean;
 }
@@ -125,23 +124,9 @@ export default function FileList(props: FileListProps) {
 						>
 							<div class="mb-4 text-6xl opacity-20">📂</div>
 							<p class="mb-6 max-w-xs text-sm">
-								Empty folder. Create or upload files.
+								This folder is empty. Drop files here or right-click to create
+								something.
 							</p>
-							<Show when={props.onSeedDemo}>
-								{(seed) => (
-									<button
-										type="button"
-										onClick={(e) => {
-											e.stopPropagation();
-											seed()();
-										}}
-										onPointerDown={(e) => e.stopPropagation()}
-										class="flex items-center gap-2 rounded-lg bg-accent px-5 py-2.5 font-semibold text-accent-text shadow-md transition-all hover:bg-accent-hover active:scale-95"
-									>
-										<Database class="h-4 w-4" /> Seed Demo Data
-									</button>
-								)}
-							</Show>
 						</div>
 					}
 				>

@@ -8,6 +8,7 @@ interface PreviewPaneProps {
 	item: FileSystemItem | null;
 	selectedCount: number;
 	onClose: () => void;
+	onItemChanged: () => void;
 }
 
 export default function PreviewPane(props: PreviewPaneProps) {
@@ -33,6 +34,7 @@ export default function PreviewPane(props: PreviewPaneProps) {
 					<PreviewContent
 						item={props.item}
 						selectedCount={props.selectedCount}
+						onItemChanged={props.onItemChanged}
 					/>
 				</div>
 			</aside>

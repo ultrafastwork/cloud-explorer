@@ -1,26 +1,58 @@
-import { Calendar, Folder, HardDrive } from "lucide-solid";
-import { Match, Show, Switch } from "solid-js";
+import { Calendar, Folder, HardDrive, Link, Lock } from "lucide-solid";
+import { createResource, Match, Show, Switch } from "solid-js";
 import { Dynamic } from "solid-js/web";
+import { fileService } from "~/services/file-service";
 import { FileType, type FileSystemItem } from "~/types/explorer";
 import { formatDateLong, formatSize } from "~/utils/format";
 import { fileIconFor } from "../FileIcon";
+import PermissionsEditor from "./PermissionsEditor";
 import PropertyRow from "./PropertyRow";
 
 interface PreviewContentProps {
 	item: FileSystemItem | null;
 	selectedCount: number;
+	onItemChanged: () => void;
 }
 
-const isInlineImage = (item: FileSystemItem) =>
-	item.type === FileType.IMAGE &&
-	!!item.content &&
-	(item.content.startsWith("data:") || item.content.startsWith("http"));
+const THUMBNAIL_MAX_BYTES = 20 * 1024 * 1024;
+const SNIPPET_MAX_BYTES = 256 * 1024;
 
-const locationLabel = (parentId: string | null) => {
-	if (!parentId || parentId === "root") return "/";
-	if (parentId === "active_user") return "~/clouduser";
-	return parentId;
-};
+const isTrashItem = (item: FileSystemItem) => item.id.startsWith("trash:");
+
+const showsThumbnail = (item: FileSystemItem) =>
+	item.type === FileType.IMAGE &&
+	!isTrashItem(item) &&
+	(item.size ?? 0) <= THUMBNAIL_MAX_BYTES;
+
+const locationLabel = (item: FileSystemItem) =>
+	isTrashItem(item)
+		? `Trash (from ${item.originalParentId ?? "/"})`
+		: (item.parentId ?? "/");
+
+/** First lines of a small text file, loaded on demand. */
+function TextSnippet(props: { item: FileSystemItem }) {
+	const [snippet] = createResource(
+		() => props.item.id,
+		async (id) => {
+			const { content } = await fileService.readTextFile(id);
+			return content?.slice(0, 1000) ?? null;
+		},
+	);
+	return (
+		<Show when={!snippet.error && snippet()}>
+			{(text) => (
+				<div class="space-y-2">
+					<span class="text-xs font-semibold text-secondary uppercase">
+						Preview
+					</span>
+					<div class="line-clamp-6 rounded-md border border-base-border bg-address p-2.5 font-mono text-xs break-all whitespace-pre-wrap text-secondary select-text">
+						{text()}
+					</div>
+				</div>
+			)}
+		</Show>
+	);
+}
 
 export default function PreviewContent(props: PreviewContentProps) {
 	return (
@@ -40,7 +72,7 @@ export default function PreviewContent(props: PreviewContentProps) {
 					<span class="text-xs">Select a single item to view details</span>
 				</div>
 			</Match>
-			<Match when={props.selectedCount === 1 && props.item}>
+			<Match when={props.selectedCount === 1 && props.item} keyed>
 				{(item) => (
 					<div
 						data-component="PreviewContent"
@@ -49,31 +81,32 @@ export default function PreviewContent(props: PreviewContentProps) {
 						<div class="flex flex-col items-center gap-3">
 							<div class="flex h-28 w-28 items-center justify-center overflow-hidden rounded-lg border border-base-border bg-sidebar shadow-xs sm:h-32 sm:w-32">
 								<Show
-									when={isInlineImage(item())}
+									when={showsThumbnail(item)}
 									fallback={
 										<Dynamic
-											component={fileIconFor(item().type).icon}
+											component={fileIconFor(item.type).icon}
 											class={`h-14 w-14 sm:h-16 sm:w-16 ${
-												item().type === FileType.TEXT
+												item.type === FileType.TEXT
 													? "text-accent"
-													: fileIconFor(item().type).color
+													: fileIconFor(item.type).color
 											}`}
 										/>
 									}
 								>
 									<img
-										src={item().content}
-										alt={item().name}
+										src={fileService.fileUrl(item.id)}
+										alt={item.name}
+										loading="lazy"
 										class="h-full w-full object-cover"
 									/>
 								</Show>
 							</div>
 							<div class="px-2 text-center">
 								<h3 class="text-sm font-semibold break-words text-primary sm:text-base">
-									{item().name}
+									{item.name}
 								</h3>
 								<p class="mt-0.5 text-xs text-secondary uppercase">
-									{item().type}
+									{item.type}
 								</p>
 							</div>
 						</div>
@@ -81,39 +114,51 @@ export default function PreviewContent(props: PreviewContentProps) {
 						<div class="h-px w-full bg-base-border" />
 
 						<div class="space-y-3.5">
-							<PropertyRow icon={<HardDrive class="h-4 w-4" />} label="Size">
-								<span class="font-mono tabular-nums">
-									{formatSize(item().size)}
-								</span>
-							</PropertyRow>
+							<Show when={item.type !== FileType.FOLDER}>
+								<PropertyRow icon={<HardDrive class="h-4 w-4" />} label="Size">
+									<span class="font-mono tabular-nums">
+										{formatSize(item.size)}
+									</span>
+								</PropertyRow>
+							</Show>
 							<PropertyRow
 								icon={<Calendar class="h-4 w-4" />}
-								label="Date Modified"
+								label={isTrashItem(item) ? "Date Deleted" : "Date Modified"}
 							>
 								<span class="font-mono tabular-nums">
-									{formatDateLong(item().updatedAt)}
+									{formatDateLong(item.updatedAt)}
 								</span>
 							</PropertyRow>
 							<PropertyRow icon={<Folder class="h-4 w-4" />} label="Location">
-								{locationLabel(item().parentId)}
+								<span title={locationLabel(item)}>{locationLabel(item)}</span>
 							</PropertyRow>
+							<Show when={item.isSymlink}>
+								<PropertyRow icon={<Link class="h-4 w-4" />} label="Type">
+									Symbolic link
+								</PropertyRow>
+							</Show>
+							<Show when={!isTrashItem(item) && item.mode}>
+								<PropertyRow
+									icon={<Lock class="h-4 w-4" />}
+									label="Permissions"
+								>
+									<PermissionsEditor
+										item={item}
+										onChanged={props.onItemChanged}
+									/>
+								</PropertyRow>
+							</Show>
 						</div>
 
 						<Show
 							when={
-								(item().type === FileType.TEXT ||
-									item().type === FileType.CODE) &&
-								item().content
+								(item.type === FileType.TEXT || item.type === FileType.CODE) &&
+								!isTrashItem(item) &&
+								(item.size ?? 0) > 0 &&
+								(item.size ?? 0) <= SNIPPET_MAX_BYTES
 							}
 						>
-							<div class="space-y-2">
-								<span class="text-xs font-semibold text-secondary uppercase">
-									Preview
-								</span>
-								<div class="line-clamp-6 rounded-md border border-base-border bg-address p-2.5 font-mono text-xs break-all text-secondary select-text">
-									{item().content}
-								</div>
-							</div>
+							<TextSnippet item={item} />
 						</Show>
 					</div>
 				)}

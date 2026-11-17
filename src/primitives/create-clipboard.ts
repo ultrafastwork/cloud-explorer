@@ -1,5 +1,6 @@
 import { createSignal } from "solid-js";
 import { fileService } from "~/services/file-service";
+import { notifyError } from "~/services/notify";
 import type { ClipboardOperation } from "~/types/explorer";
 
 export type ClipboardState = {
@@ -28,11 +29,12 @@ export function createClipboard(onRefresh: () => void) {
 				targetParentId,
 				current.operation,
 			);
-			onRefresh();
 			if (current.operation === "move") setClipboard(null);
 		} catch (error) {
-			console.error("Paste failed", error);
+			// Some items may have been pasted: still refresh.
+			notifyError(error, "Paste failed.");
 		}
+		onRefresh();
 	};
 
 	return { clipboard, copy, cut, paste, setClipboard };

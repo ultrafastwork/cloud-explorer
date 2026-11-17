@@ -20,17 +20,3 @@ export const pickFiles = (onFiles: (files: FileList) => void) => {
 	};
 	input.click();
 };
-
-/** Download text content as a file. */
-export const downloadText = (name: string, content: string) => {
-	const url = URL.createObjectURL(
-		new Blob([content], { type: "application/octet-stream" }),
-	);
-	const link = document.createElement("a");
-	link.href = url;
-	link.download = name;
-	document.body.appendChild(link);
-	link.click();
-	link.remove();
-	URL.revokeObjectURL(url);
-};

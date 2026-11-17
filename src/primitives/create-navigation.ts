@@ -1,7 +1,17 @@
 import { batch, createSignal } from "solid-js";
 import { fileService } from "~/services/file-service";
+import { notifyError } from "~/services/notify";
+import { ROOT_ID, VIRTUAL_IDS } from "~/types/explorer";
 
-export function createNavigation(initialPath = "active_user") {
+/** Parent folder of a path id (virtual locations go back to the root). */
+const parentOf = (id: string) => {
+	if (id === ROOT_ID || (VIRTUAL_IDS as readonly string[]).includes(id))
+		return ROOT_ID;
+	const index = id.lastIndexOf("/");
+	return index <= 0 ? ROOT_ID : id.slice(0, index);
+};
+
+export function createNavigation(initialPath = ROOT_ID) {
 	const [currentPathId, setCurrentPathId] = createSignal(initialPath);
 	const [history, setHistory] = createSignal<string[]>([initialPath]);
 	const [historyIndex, setHistoryIndex] = createSignal(0);
@@ -17,10 +27,15 @@ export function createNavigation(initialPath = "active_user") {
 	};
 
 	const navigateToPath = async (pathString: string) => {
-		const id = await fileService.resolvePath(pathString);
-		if (!id) return false;
-		navigate(id);
-		return true;
+		try {
+			const id = await fileService.resolvePath(pathString);
+			if (!id) return false;
+			navigate(id);
+			return true;
+		} catch (error) {
+			notifyError(error);
+			return false;
+		}
 	};
 
 	const goTo = (index: number) =>
@@ -37,11 +52,8 @@ export function createNavigation(initialPath = "active_user") {
 		if (historyIndex() < history().length - 1) goTo(historyIndex() + 1);
 	};
 
-	const goUp = async () => {
-		const current = currentPathId();
-		if (current === "root") return;
-		const item = await fileService.getItem(current);
-		navigate(item?.parentId || "root");
+	const goUp = () => {
+		if (currentPathId() !== ROOT_ID) navigate(parentOf(currentPathId()));
 	};
 
 	return {
