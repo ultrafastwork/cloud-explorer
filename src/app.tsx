@@ -1,8 +1,30 @@
 // @refresh reload
 import { Router } from "@solidjs/router";
 import { FileRoutes } from "@solidjs/start/router";
-import { ErrorBoundary, Suspense } from "solid-js";
+import { ErrorBoundary, onCleanup, onMount, Suspense } from "solid-js";
+import { getAuthStatus } from "~/server/session";
 import "./app.css";
+
+/**
+ * A page restored from the back/forward cache skips the server (and its auth redirects), so
+ * re-check the session: the login page must not show to a signed-in user, nor the explorer
+ * to a signed-out one.
+ */
+function useAuthOnRestore() {
+	onMount(() => {
+		const onPageShow = async (e: PageTransitionEvent) => {
+			if (!e.persisted) return;
+			const status = await getAuthStatus().catch(() => null);
+			if (!status) return;
+			const onLogin = window.location.pathname === "/login";
+			if (onLogin && status.authenticated) window.location.replace("/");
+			else if (!onLogin && !status.authenticated)
+				window.location.replace("/login");
+		};
+		window.addEventListener("pageshow", onPageShow);
+		onCleanup(() => window.removeEventListener("pageshow", onPageShow));
+	});
+}
 
 const ErrorFallback = (props: { reset: () => void }) => (
 	<div
@@ -26,6 +48,7 @@ const ErrorFallback = (props: { reset: () => void }) => (
 );
 
 export default function App() {
+	useAuthOnRestore();
 	return (
 		<Router
 			root={(props) => (

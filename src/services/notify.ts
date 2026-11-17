@@ -31,7 +31,7 @@ export function notifyError(
 	const message =
 		error instanceof Error && error.message ? error.message : fallback;
 	if (message === SESSION_EXPIRED_MESSAGE) {
-		window.location.href = "/login";
+		window.location.replace("/login");
 		return;
 	}
 	console.error(error);

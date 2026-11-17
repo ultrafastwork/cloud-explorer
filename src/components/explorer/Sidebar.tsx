@@ -117,7 +117,8 @@ export default function Sidebar(props: SidebarProps) {
 
 	const handleLogout = async () => {
 		await logout().catch(() => {});
-		window.location.href = "/login";
+		// Replace, so Back doesn't return to the explorer that was just signed out of.
+		window.location.replace("/login");
 	};
 
 	const handleNav = (id: string) => {

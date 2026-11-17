@@ -129,19 +129,38 @@ export function createSelectionBox(
 		scrollLoop();
 	};
 
-	const handlePointerUp = (e: PointerEvent) => {
+	const removeListeners = () => {
+		window.removeEventListener("pointermove", handlePointerMove, true);
+		window.removeEventListener("pointerup", handlePointerUp, true);
+		window.removeEventListener("pointercancel", handlePointerCancel, true);
+	};
+
+	/** End the current gesture: release capture, drop listeners and reset state. */
+	const endGesture = () => {
 		cancelScroll();
 		const el = container();
-		if (pointerId !== null && el) {
+		if (pointerId !== null && el?.hasPointerCapture(pointerId)) {
 			try {
 				el.releasePointerCapture(pointerId);
 			} catch {
 				// Pointer capture may already be released.
 			}
 		}
+		removeListeners();
+		isLassoing = false;
+		setSelectionBox(null);
+		startPos = null;
+		pointerId = null;
+	};
 
-		window.removeEventListener("pointermove", handlePointerMove, true);
-		window.removeEventListener("pointerup", handlePointerUp, true);
+	// The browser took over the pointer (scroll, gesture, lost contact): drop the lasso
+	// but keep whatever is selected.
+	const handlePointerCancel = (e: PointerEvent) => {
+		if (e.pointerId === pointerId) endGesture();
+	};
+
+	const handlePointerUp = (e: PointerEvent) => {
+		if (pointerId !== null && e.pointerId !== pointerId) return;
 
 		if (!isLassoing && startPos) {
 			const target = e.target as HTMLElement;
@@ -162,10 +181,7 @@ export function createSelectionBox(
 			);
 		}
 
-		isLassoing = false;
-		setSelectionBox(null);
-		startPos = null;
-		pointerId = null;
+		endGesture();
 	};
 
 	const handlePointerDown = (e: PointerEvent) => {
@@ -175,7 +191,17 @@ export function createSelectionBox(
 		const target = e.target as HTMLElement;
 		if (target.closest("[data-item-id]") && e.pointerType === "mouse") return;
 
-		el.setPointerCapture(e.pointerId);
+		// A previous gesture that never got its pointerup/pointercancel.
+		if (startPos) endGesture();
+
+		// Capture is best-effort: it throws InvalidStateError when the pointer is no longer
+		// active (e.g. a touch the browser already cancelled). The window listeners below
+		// track the gesture either way.
+		try {
+			el.setPointerCapture(e.pointerId);
+		} catch {
+			// Continue without capture.
+		}
 		pointerId = e.pointerId;
 
 		const rect = el.getBoundingClientRect();
@@ -189,14 +215,14 @@ export function createSelectionBox(
 
 		window.addEventListener("pointermove", handlePointerMove, true);
 		window.addEventListener("pointerup", handlePointerUp, true);
+		window.addEventListener("pointercancel", handlePointerCancel, true);
 	};
 
 	// Cleanups also run during SSR, where there is no window.
 	if (!isServer)
 		onCleanup(() => {
 			cancelScroll();
-			window.removeEventListener("pointermove", handlePointerMove, true);
-			window.removeEventListener("pointerup", handlePointerUp, true);
+			removeListeners();
 		});
 
 	return { handlePointerDown, selectionBox };

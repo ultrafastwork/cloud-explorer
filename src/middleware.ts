@@ -10,6 +10,16 @@ const isPageRequest = (pathname: string) =>
 	!pathname.startsWith("/@") &&
 	!/\.[a-z0-9]+$/i.test(pathname);
 
+// Pages depend on the session, so the browser must not reuse a stored copy (including on
+// back/forward navigation): every visit goes through the redirects below.
+const NO_STORE = "no-store";
+
+const redirect = (to: URL) =>
+	new Response(null, {
+		status: 302,
+		headers: { Location: to.href, "Cache-Control": NO_STORE },
+	});
+
 export default createMiddleware([
 	async (event) => {
 		const request = event.req;
@@ -19,9 +29,9 @@ export default createMiddleware([
 
 		const authenticated = await isRequestAuthenticated(request);
 		if (url.pathname === "/login") {
-			if (authenticated) return Response.redirect(new URL("/", url), 302);
-			return;
-		}
-		if (!authenticated) return Response.redirect(new URL("/login", url), 302);
+			if (authenticated) return redirect(new URL("/", url));
+		} else if (!authenticated) return redirect(new URL("/login", url));
+
+		event.res.headers.set("Cache-Control", NO_STORE);
 	},
 ]);
