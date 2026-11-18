@@ -6,12 +6,23 @@ import {
 	SquarePen,
 	X,
 } from "lucide-solid";
-import { createResource, createSignal, Match, Show, Switch } from "solid-js";
+import {
+	createResource,
+	createSignal,
+	lazy,
+	Match,
+	Show,
+	Suspense,
+	Switch,
+} from "solid-js";
 import { fileService } from "~/services/file-service";
 import { FileType, type FileSystemItem } from "~/types/explorer";
-import { focusOnMount } from "~/utils/dom";
 import { formatDate } from "~/utils/format";
+import type { CodeEditorHandle } from "../editor/CodeEditor";
 import FileName from "../explorer/FileName";
+
+// CodeMirror is only needed once someone clicks Edit.
+const CodeEditor = lazy(() => import("../editor/CodeEditor"));
 
 interface FilePreviewModalProps {
 	item: FileSystemItem | null;
@@ -29,7 +40,6 @@ function FilePreviewModalContent(props: {
 }) {
 	// `props.item` is fixed for this instance: the parent re-creates it per item (keyed <Show>).
 	const [isEditing, setIsEditing] = createSignal(false);
-	const [editContent, setEditContent] = createSignal("");
 	const [isSaving, setIsSaving] = createSignal(false);
 	const [saveError, setSaveError] = createSignal<string | null>(null);
 
@@ -46,16 +56,16 @@ function FilePreviewModalContent(props: {
 	const textContent = () => (text.error ? null : (text()?.content ?? null));
 	const isEditable = () => textContent() !== null;
 
-	const startEditing = () => {
-		setEditContent(textContent() ?? "");
-		setIsEditing(true);
-	};
+	let editor: CodeEditorHandle | undefined;
+
+	const startEditing = () => setIsEditing(true);
 
 	const handleSave = async () => {
+		if (!editor || isSaving()) return;
 		setIsSaving(true);
 		setSaveError(null);
 		try {
-			await fileService.writeTextFile(props.item.id, editContent());
+			await fileService.writeTextFile(props.item.id, editor.getValue());
 			setIsEditing(false);
 			props.onClose(true);
 		} catch (error) {
@@ -72,7 +82,9 @@ function FilePreviewModalContent(props: {
 	return (
 		<div
 			data-component="FilePreviewModalContent"
-			class="flex max-h-[92vh] w-full max-w-4xl animate-in flex-col overflow-hidden rounded-xl border border-base-border bg-main shadow-2xl duration-200 fade-in zoom-in-95"
+			class="flex w-full max-w-4xl animate-in flex-col overflow-hidden rounded-xl border border-base-border bg-main shadow-2xl duration-200 fade-in zoom-in-95"
+			// The editor scrolls internally (and only renders visible lines), so give it a fixed height.
+			classList={{ "h-[92vh]": isEditing(), "max-h-[92vh]": !isEditing() }}
 			role="dialog"
 			aria-modal="true"
 			aria-label={props.item.name}
@@ -181,13 +193,21 @@ function FilePreviewModalContent(props: {
 									</div>
 								}
 							>
-								<textarea
-									ref={focusOnMount(false)}
-									class="flex-1 resize-none border-none bg-main p-4 font-mono text-xs text-primary outline-none focus:ring-0 sm:p-6 sm:text-sm"
-									value={editContent()}
-									onInput={(e) => setEditContent(e.currentTarget.value)}
-									spellcheck={false}
-								/>
+								<Suspense
+									fallback={
+										<div class="flex flex-1 items-center justify-center">
+											<div class="h-8 w-8 animate-spin rounded-full border-[3px] border-accent/20 border-t-accent" />
+										</div>
+									}
+								>
+									<CodeEditor
+										ref={(handle) => (editor = handle)}
+										initialValue={textContent() ?? ""}
+										filename={props.item.name}
+										onSave={handleSave}
+										class="min-h-0 flex-1 overflow-hidden text-xs sm:text-sm"
+									/>
+								</Suspense>
 							</Show>
 						</div>
 					</Match>
