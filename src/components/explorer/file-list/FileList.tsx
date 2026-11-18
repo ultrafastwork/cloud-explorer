@@ -41,7 +41,9 @@ export interface FileListProps {
 }
 
 const CONTAINER_CLASS: Record<ViewMode, string> = {
-	grid: "grid grid-cols-3 gap-2.5 p-3 sm:grid-cols-4 sm:p-4 md:grid-cols-5 lg:grid-cols-6 xl:grid-cols-8",
+	// Columns sized to the tile's content, not the viewport: wide screens get
+	// more columns instead of wider tiles (which inflated gaps and selection).
+	grid: "grid grid-cols-[repeat(auto-fill,minmax(6.5rem,1fr))] gap-2 p-3 sm:p-4",
 	list: "flex flex-col gap-1 p-2",
 	details: "flex flex-col",
 };
