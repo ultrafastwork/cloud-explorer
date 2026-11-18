@@ -2,6 +2,13 @@ import { ArrowDown, ArrowUp } from "lucide-solid";
 import { Show } from "solid-js";
 import type { SortField, SortOrder } from "~/types/explorer";
 
+/**
+ * Column template shared by the header and every details row, so columns line up.
+ * Rows: icon, name, [date], [type], [size]; the header's Name spans the icon + name columns.
+ */
+export const DETAILS_COLUMNS =
+	"grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 sm:grid-cols-[auto_minmax(0,3fr)_minmax(0,1fr)_6rem] md:grid-cols-[auto_minmax(0,3fr)_minmax(0,1fr)_minmax(0,1fr)_6rem]";
+
 interface FileListHeaderProps {
 	sortField: SortField;
 	sortOrder: SortOrder;
@@ -26,31 +33,31 @@ export default function FileListHeader(props: FileListHeaderProps) {
 	return (
 		<div
 			data-component="FileListHeader"
-			class="sticky top-0 z-20 flex items-center border-b border-base-border bg-sidebar px-4 py-2 text-xs font-bold text-secondary select-none"
+			class={`sticky top-0 z-20 ${DETAILS_COLUMNS} items-center border-b border-base-border bg-sidebar px-4.5 py-2 text-xs font-bold text-secondary select-none`}
 		>
 			<div
-				class="group flex flex-3 cursor-pointer items-center gap-1 hover:text-accent"
+				class="group col-span-2 flex cursor-pointer items-center gap-1 hover:text-accent"
 				onClick={() => props.onSortChange("name")}
 			>
 				<span>Name</span>
 				<SortIcon field="name" />
 			</div>
 			<div
-				class="group hidden flex-1 cursor-pointer items-center gap-1 hover:text-accent md:flex"
+				class="group hidden cursor-pointer items-center gap-1 hover:text-accent md:flex"
 				onClick={() => props.onSortChange("date")}
 			>
 				<span>Date Modified</span>
 				<SortIcon field="date" />
 			</div>
 			<div
-				class="group hidden flex-1 cursor-pointer items-center gap-1 hover:text-accent sm:flex"
+				class="group hidden cursor-pointer items-center gap-1 hover:text-accent sm:flex"
 				onClick={() => props.onSortChange("type")}
 			>
 				<span>Type</span>
 				<SortIcon field="type" />
 			</div>
 			<div
-				class="group hidden w-24 cursor-pointer items-center justify-end gap-1 text-right hover:text-accent sm:flex"
+				class="group hidden cursor-pointer items-center justify-end gap-1 text-right hover:text-accent sm:flex"
 				onClick={() => props.onSortChange("size")}
 			>
 				<span>Size</span>

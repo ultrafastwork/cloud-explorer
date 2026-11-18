@@ -15,7 +15,7 @@ import FileIcon from "../FileIcon";
 import FileName from "../FileName";
 import DragGhost from "./DragGhost";
 import FileItem from "./FileItem";
-import FileListHeader from "./FileListHeader";
+import FileListHeader, { DETAILS_COLUMNS } from "./FileListHeader";
 import RenameInput from "./RenameInput";
 
 export interface FileListProps {
@@ -45,13 +45,15 @@ const CONTAINER_CLASS: Record<ViewMode, string> = {
 	// more columns instead of wider tiles (which inflated gaps and selection).
 	grid: "grid grid-cols-[repeat(auto-fill,minmax(6.5rem,1fr))] gap-2 p-3 sm:p-4",
 	list: "flex flex-col gap-1 p-2",
-	details: "flex flex-col",
+	// Same inset as list mode; rows sit closer together since it's a table.
+	details: "flex flex-col gap-0.5 p-2",
 };
 
+// List and details share horizontal geometry (inset, icon gap); details is denser vertically.
 const ITEM_CLASS: Record<ViewMode, string> = {
 	grid: "flex min-h-[112px] flex-col items-center p-2.5",
 	list: "flex min-h-[44px] items-center gap-3 p-2.5 text-sm",
-	details: "flex min-h-[40px] items-center px-4 py-2 text-sm",
+	details: `${DETAILS_COLUMNS} min-h-[40px] items-center px-2.5 py-2 text-sm`,
 };
 
 export default function FileList(props: FileListProps) {
@@ -185,7 +187,7 @@ export default function FileList(props: FileListProps) {
 											class={
 												isGrid()
 													? "mb-1.5 flex h-12 w-14 items-center justify-center text-4xl"
-													: "shrink-0"
+													: "flex shrink-0 items-center"
 											}
 										>
 											<FileIcon
@@ -219,13 +221,13 @@ export default function FileList(props: FileListProps) {
 											</Show>
 										</div>
 										<Show when={props.viewMode === "details"}>
-											<div class="ml-4 hidden flex-1 truncate font-mono text-[11px] text-secondary tabular-nums md:block">
+											<div class="hidden truncate font-mono text-[11px] text-secondary tabular-nums md:block">
 												{formatDateShort(item.updatedAt)}
 											</div>
-											<div class="ml-4 hidden flex-1 text-[11px] text-secondary capitalize sm:block">
+											<div class="hidden truncate text-[11px] text-secondary capitalize sm:block">
 												{item.type}
 											</div>
-											<div class="ml-4 hidden w-24 text-right font-mono text-[11px] text-secondary tabular-nums sm:block">
+											<div class="hidden text-right font-mono text-[11px] text-secondary tabular-nums sm:block">
 												{formatSize(item.size)}
 											</div>
 										</Show>
