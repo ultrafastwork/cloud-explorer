@@ -10,3 +10,12 @@ permissions:
     skills: true
   solid-js:
     skills: true
+# The Tailwind lint tool pins an old language service, which pins vulnerable packages.
+overrides:
+  "@tailwindcss/language-service": ^0.16.0
+  "@tailwindcss/language-service>postcss": ^8.5.35
+  "@tailwindcss/language-service>postcss-selector-parser": ^6.1.6
+  "@tailwindcss/language-service>semver": ^7.8.6
+  "@tailwindcss/language-service>@csstools/css-parser-algorithms": ^3.0.5
+  "@tailwindcss/language-service>@csstools/css-tokenizer": ^3.0.4
+  "@tailwindcss/language-service>@csstools/media-query-list-parser": ^4.0.3
