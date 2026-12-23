@@ -26,7 +26,7 @@ interface SidebarProps {
 	onSelect: SelectFn;
 	isOpenMobile: boolean;
 	onCloseMobile: () => void;
-	onContextMenu: (id: string, x: number, y: number) => void;
+	onContextMenu: (item: FileSystemItem, x: number, y: number) => void;
 }
 
 function SidebarItem(props: {
@@ -200,7 +200,7 @@ export default function Sidebar(props: SidebarProps) {
 								onClick={() => handleNav(item.id)}
 								onContextMenu={(e) => {
 									e.preventDefault();
-									props.onContextMenu(item.id, e.clientX, e.clientY);
+									props.onContextMenu(item, e.clientX, e.clientY);
 								}}
 							/>
 						)}

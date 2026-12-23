@@ -129,8 +129,9 @@ export default function FileList(props: FileListProps) {
 						>
 							<div class="mb-4 text-6xl opacity-20">📂</div>
 							<p class="mb-6 max-w-xs text-sm">
-								This folder is empty. Drop files here or right-click to create
-								something.
+								{props.searchQuery.trim()
+									? `Nothing in this folder matches "${props.searchQuery.trim()}".`
+									: "This folder is empty. Drop files here or right-click to create something."}
 							</p>
 						</div>
 					}

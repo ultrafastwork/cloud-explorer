@@ -48,7 +48,25 @@ export function createSelection(items: Accessor<FileSystemItem[]>) {
 		setLastFocusedId(id);
 	};
 
+	/** Drop ids that are no longer listed (moved, deleted, or in another folder). */
+	const retain = (listed: FileSystemItem[]) => {
+		const ids = new Set(listed.map((i) => i.id));
+		setSelectedIds((prev) =>
+			prev.every((id) => ids.has(id)) ? prev : prev.filter((id) => ids.has(id)),
+		);
+	};
+
+	/** Keep an item selected when its id changes. */
+	const replaceId = (oldId: string, newId: string) => {
+		const swap = (id: string | null) => (id === oldId ? newId : id);
+		setSelectedIds((prev) => prev.map((id) => (id === oldId ? newId : id)));
+		setLastFocusedId(swap);
+		anchorId = swap(anchorId);
+	};
+
 	return {
+		retain,
+		replaceId,
 		selectedIds,
 		setSelectedIds,
 		lastFocusedId,

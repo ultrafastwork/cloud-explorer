@@ -10,6 +10,7 @@ import {
 } from "@lucide/solid";
 import type { JSX } from "@solidjs/web";
 import { dynamicComponent, For, Show } from "solid-js";
+import { version } from "../../../package.json";
 import { createSystemStats } from "~/primitives/create-system-stats";
 
 interface StatCardProps {
@@ -186,9 +187,7 @@ export default function SystemDashboard() {
 								</span>
 							</InfoRow>
 							<InfoRow label="App Version">
-								<span class="font-medium text-primary">
-									CloudExplorer Pro 2.0
-								</span>
+								<span class="font-medium text-primary">{version}</span>
 							</InfoRow>
 							<InfoRow label="Server Uptime">
 								<span class="font-medium text-primary">{stats().uptime}</span>

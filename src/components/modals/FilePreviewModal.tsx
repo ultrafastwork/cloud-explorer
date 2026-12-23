@@ -15,6 +15,7 @@ import {
 	Show,
 	Switch,
 } from "solid-js";
+import { createEscapeKey } from "~/primitives/create-escape-key";
 import { fileService } from "~/services/file-service";
 import { FileType, type FileSystemItem } from "~/types/explorer";
 import { formatDate } from "~/utils/format";
@@ -88,6 +89,11 @@ function FilePreviewModalContent(props: {
 			setIsSaving(false);
 		}
 	};
+
+	// While editing, Escape belongs to the editor (and must not discard changes).
+	createEscapeKey(() => {
+		if (!isEditing()) props.onClose();
+	});
 
 	const handleDownload = () => fileService.download(props.item);
 

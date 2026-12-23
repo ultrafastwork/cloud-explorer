@@ -8,6 +8,8 @@ interface KeyboardShortcutsOptions {
 	selectedIds: () => string[];
 	lastFocusedId: () => string | null;
 	isAtTrash: () => boolean;
+	/** A dialog or menu is open: keys belong to it, not to the file list behind it. */
+	isSuspended: () => boolean;
 	select: SelectFn;
 	onCopy: (ids: string[]) => void;
 	onCut: (ids: string[]) => void;
@@ -17,15 +19,17 @@ interface KeyboardShortcutsOptions {
 	onOpen: (item: FileSystemItem) => void;
 }
 
-/** Grid column count per Tailwind breakpoint (mirrors FileList's grid classes). */
-const gridColumns = () => {
-	const width = window.innerWidth;
-	if (width >= 1280) return 8;
-	if (width >= 1024) return 6;
-	if (width >= 768) return 5;
-	if (width >= 640) return 4;
-	return 3;
-};
+/** Rendered file items, in display order. */
+const itemElements = () => [
+	...document.querySelectorAll<HTMLElement>("[data-item-id]"),
+];
+
+/** Items in the first row: the grid fits as many columns as the available width allows. */
+const gridColumns = (elements: HTMLElement[]) =>
+	Math.max(
+		1,
+		elements.filter((el) => el.offsetTop === elements[0].offsetTop).length,
+	);
 
 const NAV_KEYS = [
 	"ArrowUp",
@@ -38,6 +42,7 @@ const NAV_KEYS = [
 
 export function createKeyboardShortcuts(options: KeyboardShortcutsOptions) {
 	const handleKeyDown = (e: KeyboardEvent) => {
+		if (e.defaultPrevented || options.isSuspended()) return;
 		const target = e.target as HTMLElement;
 		if (
 			target.tagName === "INPUT" ||
@@ -101,6 +106,8 @@ export function createKeyboardShortcuts(options: KeyboardShortcutsOptions) {
 		}
 
 		if (e.key === "Enter") {
+			// Enter presses a focused button.
+			if (target.closest("button, a")) return;
 			if (selectedIds.length === 1) {
 				const item = items.find((i) => i.id === selectedIds[0]);
 				if (item) {
@@ -114,43 +121,42 @@ export function createKeyboardShortcuts(options: KeyboardShortcutsOptions) {
 		if (!NAV_KEYS.includes(e.key) || items.length === 0) return;
 		e.preventDefault();
 
-		const cols = options.viewMode() === "grid" ? gridColumns() : 1;
+		const elements = itemElements();
+		const cols = options.viewMode() === "grid" ? gridColumns(elements) : 1;
 		const lastFocusedId = options.lastFocusedId();
-		const currentIndex = lastFocusedId
-			? items.findIndex((i) => i.id === lastFocusedId)
-			: e.key === "ArrowUp" || e.key === "End"
-				? items.length
-				: -1;
+		const currentIndex = items.findIndex((i) => i.id === lastFocusedId);
 
 		let nextIndex = -1;
-		switch (e.key) {
-			case "ArrowDown":
-				nextIndex = currentIndex + cols;
-				if (nextIndex >= items.length && currentIndex < items.length - 1)
+		if (currentIndex === -1)
+			nextIndex = e.key === "ArrowUp" || e.key === "End" ? items.length - 1 : 0;
+		else
+			switch (e.key) {
+				case "ArrowDown":
+					nextIndex = currentIndex + cols;
+					if (nextIndex >= items.length && currentIndex < items.length - 1)
+						nextIndex = items.length - 1;
+					break;
+				case "ArrowUp":
+					nextIndex = currentIndex - cols;
+					if (nextIndex < 0 && currentIndex > 0) nextIndex = 0;
+					break;
+				case "ArrowRight":
+					nextIndex = currentIndex + 1;
+					break;
+				case "ArrowLeft":
+					nextIndex = currentIndex - 1;
+					break;
+				case "Home":
+					nextIndex = 0;
+					break;
+				case "End":
 					nextIndex = items.length - 1;
-				break;
-			case "ArrowUp":
-				nextIndex = currentIndex - cols;
-				if (nextIndex < 0 && currentIndex > 0) nextIndex = 0;
-				break;
-			case "ArrowRight":
-				nextIndex = currentIndex + 1;
-				break;
-			case "ArrowLeft":
-				nextIndex = currentIndex - 1;
-				break;
-			case "Home":
-				nextIndex = 0;
-				break;
-			case "End":
-				nextIndex = items.length - 1;
-				break;
-		}
+					break;
+			}
 
 		if (nextIndex >= 0 && nextIndex < items.length) {
 			options.select(items[nextIndex].id, e.shiftKey ? "range" : "set");
-		} else if (currentIndex === -1) {
-			options.select(items[0].id, "set");
+			elements[nextIndex]?.scrollIntoView({ block: "nearest" });
 		}
 	};
 

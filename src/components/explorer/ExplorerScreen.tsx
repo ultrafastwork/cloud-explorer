@@ -53,15 +53,18 @@ const VIRTUAL_CRUMBS: Record<string, Breadcrumb[]> = {
 export default function ExplorerScreen() {
 	// `fs` is only used once navigation happens, after it has been created.
 	const nav = createNavigation((id) => fs.openFolder(id));
-	const fs = createFileSystem(nav.currentPathId);
+	const fs = createFileSystem(nav.currentPathId, {
+		onLoaded: (items) => selection.retain(items),
+		onRenamed: (oldId, newId) => selection.replaceId(oldId, newId),
+	});
 	const filter = createFileFilter(fs.items);
 	// Range selection follows the visible (filtered + sorted) order.
-	const { selectedIds, select, setSelectedIds, lastFocusedId } =
-		createSelection(filter.filteredItems);
+	const selection = createSelection(filter.filteredItems);
+	const { selectedIds, select, setSelectedIds, lastFocusedId } = selection;
 	const { clipboard, copy, cut, paste } = createClipboard(
 		() => void fs.reloadCurrent(),
 	);
-	const { contextMenu, openContextMenu, closeContextMenu } =
+	const { contextMenu, openContextMenu, openSidebarMenu, closeContextMenu } =
 		createExplorerContextMenu(fs.items);
 
 	const [viewMode, setViewMode] = createSignal<ViewMode>("grid");
@@ -156,6 +159,8 @@ export default function ExplorerScreen() {
 		selectedIds,
 		lastFocusedId,
 		isAtTrash,
+		isSuspended: () =>
+			!!previewItem() || confirmConfig.isOpen || contextMenu().isOpen,
 		select,
 		onCopy: copy,
 		onCut: cut,
@@ -168,6 +173,8 @@ export default function ExplorerScreen() {
 	const contextMenuItems = createMemo(() =>
 		buildContextMenuItems({
 			item: contextMenu().item,
+			isSidebar: contextMenu().isSidebar,
+			onNavigate: handleNavigate,
 			isAtTrash: isAtTrash(),
 			selectedIds: selectedIds(),
 			hasClipboard: !!clipboard()?.itemIds.length,
@@ -279,7 +286,7 @@ export default function ExplorerScreen() {
 					onSelect={select}
 					isOpenMobile={isMobileMenuOpen()}
 					onCloseMobile={() => setIsMobileMenuOpen(false)}
-					onContextMenu={openContextMenu}
+					onContextMenu={openSidebarMenu}
 				/>
 				<main class="relative flex min-w-0 flex-1 flex-col bg-main">
 					<MainContent

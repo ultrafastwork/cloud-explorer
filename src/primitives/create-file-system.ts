@@ -3,7 +3,17 @@ import { fileService } from "~/services/file-service";
 import { notify, notifyError } from "~/services/notify";
 import type { Breadcrumb, FileSystemItem } from "~/types/explorer";
 
-export function createFileSystem(currentPathId: Accessor<string>) {
+interface FileSystemOptions {
+	/** The current folder was (re)loaded with these items. */
+	onLoaded: (items: FileSystemItem[]) => void;
+	/** An item was renamed, which changes its id. */
+	onRenamed: (oldId: string, newId: string) => void;
+}
+
+export function createFileSystem(
+	currentPathId: Accessor<string>,
+	options: FileSystemOptions,
+) {
 	const [items, setItems] = createSignal<FileSystemItem[]>([]);
 	const [breadcrumbs, setBreadcrumbs] = createSignal<Breadcrumb[]>([]);
 	// Starts as loading so SSR renders the spinner instead of a flash of "Empty folder".
@@ -25,10 +35,12 @@ export function createFileSystem(currentPathId: Accessor<string>) {
 			]);
 			if (token !== loadToken) return;
 			setItems(folderItems);
+			options.onLoaded(folderItems);
 			setBreadcrumbs(pathItems.map((i) => ({ id: i.id, name: i.name })));
 		} catch (error) {
 			if (token !== loadToken) return;
 			setItems([]);
+			options.onLoaded([]);
 			notifyError(error, "Failed to open the folder.");
 		} finally {
 			if (token === loadToken) setIsLoading(false);
@@ -84,6 +96,7 @@ export function createFileSystem(currentPathId: Accessor<string>) {
 			// The id is the path, so it changes with the name.
 			const updated = await fileService.renameItem(id, name);
 			setItems((prev) => prev.map((i) => (i.id === id ? updated : i)));
+			options.onRenamed(id, updated.id);
 			if (fileService.isPinned(id)) void fileService.refreshPinned();
 		} catch (error) {
 			notifyError(error, "Failed to rename.");

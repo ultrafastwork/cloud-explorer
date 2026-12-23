@@ -14,7 +14,7 @@ interface FileTreeItemProps {
 	pathIds: string[];
 	onNavigate: (id: string) => void;
 	onSelect: SelectFn;
-	onContextMenu: (id: string, x: number, y: number) => void;
+	onContextMenu: (item: FileSystemItem, x: number, y: number) => void;
 	filterQuery: string;
 }
 
@@ -97,7 +97,7 @@ export default function FileTreeItem(props: FileTreeItemProps) {
 					onContextMenu={(e) => {
 						e.preventDefault();
 						e.stopPropagation();
-						props.onContextMenu(props.item.id, e.clientX, e.clientY);
+						props.onContextMenu(props.item, e.clientX, e.clientY);
 					}}
 					onKeyDown={handleKeyDown}
 					tabindex={0}

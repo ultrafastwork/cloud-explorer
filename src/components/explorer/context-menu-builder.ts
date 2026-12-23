@@ -18,12 +18,15 @@ import {
 	Download,
 } from "@lucide/solid";
 import { fileService } from "~/services/file-service";
-import { FileType, type FileSystemItem } from "~/types/explorer";
+import { FileType, ROOT_ID, type FileSystemItem } from "~/types/explorer";
 import { pickFiles } from "~/utils/dom";
 import type { ContextMenuItem } from "./ContextMenu";
 
 interface MenuBuilderParams {
 	item: FileSystemItem | null;
+	/** The menu was opened on a sidebar folder: offer only what doesn't depend on the selection. */
+	isSidebar: boolean;
+	onNavigate: (id: string) => void;
 	isAtTrash: boolean;
 	selectedIds: string[];
 	hasClipboard: boolean;
@@ -46,9 +49,35 @@ interface MenuBuilderParams {
 	onEmptyTrash: () => void;
 }
 
+const pinMenuItem = (
+	item: FileSystemItem,
+	onTogglePin: (id: string) => void,
+): ContextMenuItem => {
+	const isPinned = fileService.isPinned(item.id);
+	return {
+		label: isPinned ? "Unpin from Quick Access" : "Pin to Quick Access",
+		icon: isPinned ? PinOff : Pin,
+		action: () => onTogglePin(item.id),
+	};
+};
+
 export function buildContextMenuItems(p: MenuBuilderParams): ContextMenuItem[] {
 	const res: ContextMenuItem[] = [];
 	const item = p.item;
+	if (item && p.isSidebar) {
+		res.push({
+			label: "Open",
+			icon: FolderOpen,
+			action: () => p.onNavigate(item.id),
+		});
+		if (item.id !== ROOT_ID)
+			res.push(
+				{ label: "Copy", icon: Copy, action: () => p.onCopy([item.id]) },
+				pinMenuItem(item, p.onTogglePin),
+			);
+		return res;
+	}
+
 	const targetIds = p.selectedIds.length
 		? p.selectedIds
 		: item
@@ -84,12 +113,7 @@ export function buildContextMenuItems(p: MenuBuilderParams): ContextMenuItem[] {
 		res.push({ label: "Compress (Zip)", icon: FileArchive, action: p.onZip });
 
 		if (item.type === FileType.FOLDER) {
-			const isPinned = fileService.isPinned(item.id);
-			res.push({
-				label: isPinned ? "Unpin from Quick Access" : "Pin to Quick Access",
-				icon: isPinned ? PinOff : Pin,
-				action: () => p.onTogglePin(item.id),
-			});
+			res.push(pinMenuItem(item, p.onTogglePin));
 		} else if (item.name.toLowerCase().endsWith(".zip")) {
 			res.push({
 				label: "Extract All (Unzip)",

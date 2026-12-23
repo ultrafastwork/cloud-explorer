@@ -34,7 +34,7 @@ const redirect = (to: URL) =>
 
 const pageAuth: StartMiddleware = async (event, next) => {
 	const { request } = event;
-	if (request.method !== "GET") return next();
+	if (request.method !== "GET" && request.method !== "HEAD") return next();
 	const url = new URL(request.url);
 	if (!isPageRequest(url.pathname)) return next();
 

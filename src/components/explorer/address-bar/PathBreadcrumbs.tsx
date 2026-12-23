@@ -12,23 +12,35 @@ interface PathBreadcrumbsProps {
 	onRefresh: () => void;
 }
 
+/** Keeps the subfolder menu inside the viewport (matches its `max-w` below). */
+const MENU_MAX_WIDTH = 320;
+
 function BreadcrumbItem(props: {
 	crumb: Breadcrumb;
 	isLast: boolean;
 	onNavigate: (id: string) => void;
 }) {
-	const [isOpen, setIsOpen] = createSignal(false);
+	// Where the open menu sits; null while closed. It is `fixed` because the address bar clips its overflow.
+	const [menu, setMenu] = createSignal<{ left: number; top: number } | null>(
+		null,
+	);
+	const isOpen = () => menu() !== null;
+	const close = () => setMenu(null);
 	const [subFolders, setSubFolders] = createSignal<FileSystemItem[]>([]);
 
-	const handleToggle = async (e: MouseEvent) => {
+	const handleToggle = async (
+		e: MouseEvent & { currentTarget: HTMLButtonElement },
+	) => {
 		e.stopPropagation();
-		const nextOpen = !isOpen();
-		setIsOpen(nextOpen);
-		if (nextOpen && subFolders().length === 0) {
-			setSubFolders(
-				await fileService.getFolderChildren(props.crumb.id).catch(() => []),
-			);
-		}
+		if (isOpen()) return close();
+		const { left, bottom } = e.currentTarget.getBoundingClientRect();
+		setMenu({
+			left: Math.max(8, Math.min(left, window.innerWidth - MENU_MAX_WIDTH - 8)),
+			top: bottom + 6,
+		});
+		setSubFolders(
+			await fileService.getFolderChildren(props.crumb.id).catch(() => []),
+		);
 	};
 
 	return (
@@ -60,11 +72,14 @@ function BreadcrumbItem(props: {
 			</button>
 
 			<Show when={isOpen()}>
+				<div class="fixed inset-0 z-60 cursor-default" onClick={close} />
 				<div
-					class="fixed inset-0 z-40 cursor-default"
-					onClick={() => setIsOpen(false)}
-				/>
-				<div class="absolute top-full left-0 z-50 mt-1 flex max-h-[60vh] max-w-[min(320px,80vw)] min-w-45 animate-in flex-col overflow-y-auto rounded-lg border border-base-border bg-main py-1.5 shadow-2xl duration-100 fade-in zoom-in-95">
+					style={{
+						left: `${menu()?.left ?? 0}px`,
+						top: `${menu()?.top ?? 0}px`,
+					}}
+					class="fixed z-60 flex max-h-[60vh] max-w-[min(320px,80vw)] min-w-45 animate-in flex-col overflow-y-auto rounded-lg border border-base-border bg-main py-1.5 shadow-2xl duration-100 fade-in zoom-in-95"
+				>
 					<div class="px-3 py-1 text-[10px] font-bold tracking-tight text-secondary uppercase opacity-50 select-none">
 						Subfolders
 					</div>
@@ -81,7 +96,7 @@ function BreadcrumbItem(props: {
 								type="button"
 								onClick={() => {
 									props.onNavigate(folder.id);
-									setIsOpen(false);
+									close();
 								}}
 								class="w-full shrink-0 px-3 py-1.5 text-left text-xs text-primary transition-colors hover:bg-item-hover hover:text-accent"
 							>
@@ -140,13 +155,13 @@ export default function PathBreadcrumbs(props: PathBreadcrumbsProps) {
 				fallback={
 					<>
 						<div
-							class="scrollbar-hide flex w-full items-center gap-1 overflow-x-auto text-xs whitespace-nowrap text-secondary sm:text-sm"
+							class="scrollbar-hide flex h-full w-full items-center gap-1 overflow-x-auto text-xs whitespace-nowrap text-secondary sm:text-sm"
 							onClick={(e) => e.stopPropagation()}
 						>
-							<For each={props.breadcrumbs}>
+							<For each={props.breadcrumbs} keyed={(crumb) => crumb.id}>
 								{(crumb, index) => (
 									<BreadcrumbItem
-										crumb={crumb}
+										crumb={crumb()}
 										isLast={index() === props.breadcrumbs.length - 1}
 										onNavigate={props.onNavigate}
 									/>
