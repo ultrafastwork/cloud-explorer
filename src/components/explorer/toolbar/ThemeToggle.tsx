@@ -1,4 +1,4 @@
-import { Moon, Sun } from "lucide-solid";
+import { Moon, Sun } from "@lucide/solid";
 import { Show } from "solid-js";
 import { isDark, toggleTheme } from "~/services/theme";
 import ToolbarButton from "./ToolbarButton";

@@ -1,9 +1,11 @@
 "use server";
 
-// Every export in this file is a public RPC (SolidStart server function). Each one checks the
+// Every export in this file is a public RPC (server function). Each one checks the
 // session first; ids are validated and sandboxed by the file service. Failures reach the client
-// as a plain Error whose message is safe to show.
+// as a plain Error whose message is safe to show; it is marked as such because production builds
+// replace the message of any other thrown error with "Internal Server Error".
 
+import { markSafeError } from "@solidjs/web";
 import type {
 	ClipboardOperation,
 	FileSystemItem,
@@ -26,7 +28,7 @@ async function guarded<T>(run: () => Promise<T> | T): Promise<T> {
 		await requireAuth();
 		return await run();
 	} catch (error) {
-		throw new Error(toFsError(error).message);
+		throw markSafeError(new Error(toFsError(error).message));
 	}
 }
 
@@ -135,13 +137,13 @@ export async function chmodItem(
 	id: string,
 	mode: string,
 	recursive?: boolean,
-	fileMode?: string,
+	fileMode?: string | null,
 ): Promise<FileSystemItem> {
 	return guarded(() =>
 		fs.chmodItem(str(id), {
 			mode: str(mode),
 			recursive: recursive === true,
-			fileMode: fileMode === undefined ? undefined : str(fileMode),
+			fileMode: fileMode == null ? undefined : str(fileMode),
 		}),
 	);
 }

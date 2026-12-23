@@ -45,7 +45,7 @@ export default function RenameInput(props: RenameInputProps) {
 			type="text"
 			value={value()}
 			title={value()}
-			spellcheck={false}
+			spellcheck="false"
 			onInput={(e) => setValue(e.currentTarget.value)}
 			onKeyDown={(e) => {
 				e.stopPropagation();

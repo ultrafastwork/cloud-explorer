@@ -1,4 +1,4 @@
-import { Search, X } from "lucide-solid";
+import { Search, X } from "@lucide/solid";
 import { createSignal, Show } from "solid-js";
 import { focusOnMount } from "~/utils/dom";
 

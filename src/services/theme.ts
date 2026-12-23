@@ -1,7 +1,7 @@
 import { createSignal } from "solid-js";
 
 // Theme state: `data-theme` on <html> overrides prefers-color-scheme (see app.css).
-// entry-server applies the saved mode before first paint; `initTheme` syncs the signals on mount.
+// Document.tsx applies the saved mode before first paint; `initTheme` syncs the signals on mount.
 
 export type ThemeMode = "light" | "dark" | "auto";
 

@@ -1,4 +1,4 @@
-import type { LucideIcon } from "lucide-solid";
+import type { LucideIcon } from "@lucide/solid";
 import {
 	Activity,
 	Cpu,
@@ -7,9 +7,9 @@ import {
 	Server,
 	ShieldCheck,
 	Zap,
-} from "lucide-solid";
-import { Index, Show, type JSX } from "solid-js";
-import { Dynamic } from "solid-js/web";
+} from "@lucide/solid";
+import type { JSX } from "@solidjs/web";
+import { dynamicComponent, For, Show } from "solid-js";
 import { createSystemStats } from "~/primitives/create-system-stats";
 
 interface StatCardProps {
@@ -22,6 +22,7 @@ interface StatCardProps {
 }
 
 function StatCard(props: StatCardProps) {
+	const Icon = dynamicComponent(() => props.icon);
 	return (
 		<div
 			data-component="StatCard"
@@ -29,7 +30,7 @@ function StatCard(props: StatCardProps) {
 		>
 			<div class="mb-4 flex items-center gap-4">
 				<div class={`rounded-lg p-3 ${props.tone.bg} ${props.tone.text}`}>
-					<Dynamic component={props.icon} class="h-6 w-6" />
+					<Icon class="h-6 w-6" />
 				</div>
 				<div>
 					<div class="text-xs font-medium tracking-wider text-secondary uppercase">
@@ -126,7 +127,7 @@ export default function SystemDashboard() {
 				</div>
 
 				<div class="mb-6 grid grid-cols-1 gap-4 sm:mb-8 sm:gap-6 md:grid-cols-2 lg:grid-cols-3">
-					<Index each={cards()}>
+					<For each={cards()} keyed={false}>
 						{(card) => (
 							<StatCard
 								icon={card().icon}
@@ -137,7 +138,7 @@ export default function SystemDashboard() {
 								progress={card().progress}
 							/>
 						)}
-					</Index>
+					</For>
 				</div>
 
 				<div class="grid grid-cols-1 gap-4 sm:gap-6 lg:grid-cols-2">
@@ -154,7 +155,7 @@ export default function SystemDashboard() {
 							</InfoRow>
 							<InfoRow label="Backend Framework">
 								<span class="rounded bg-accent/10 px-2 py-0.5 font-mono text-xs font-medium text-accent">
-									SolidStart
+									SolidJS 2
 								</span>
 							</InfoRow>
 							<InfoRow label="Runtime">
@@ -194,7 +195,7 @@ export default function SystemDashboard() {
 							</InfoRow>
 							<InfoRow label="Architecture">
 								<span class="font-medium text-primary">
-									SolidStart + Nitro Full-stack
+									SolidJS 2 SSR + Nitro
 								</span>
 							</InfoRow>
 						</div>

@@ -6,7 +6,7 @@ import {
 } from "node:crypto";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
-import { getRequestEvent } from "solid-js/web";
+import { getRequestEvent } from "@solidjs/web";
 import { SESSION_EXPIRED_MESSAGE } from "~/types/explorer";
 import { DATA_DIR, PASSWORD } from "./fs/config";
 import { FsError } from "./fs/errors";

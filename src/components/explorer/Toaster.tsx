@@ -1,4 +1,4 @@
-import { CircleAlert, Info, X } from "lucide-solid";
+import { CircleAlert, Info, X } from "@lucide/solid";
 import { For, Show } from "solid-js";
 import { dismissToast, toasts } from "~/services/notify";
 

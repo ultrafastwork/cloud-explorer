@@ -13,7 +13,7 @@
 
 ## 🏗️ Architecture
 
-- **SolidStart 2 + Nitro**: SSR app shell; data loads on the client after hydration.
+- **SolidJS 2 + Nitro**: SSR app shell; data loads on the client after hydration.
 - **Server Functions**: `"use server"` RPCs in `src/server/files.ts` and `src/server/system.ts` (replaces the Hono `/api/files` and `/api/system` routes).
 - **Real File Service**: `src/server/fs/` works on disk, sandboxed to `EXPLORER_ROOT` (no `..`, no symlink escapes).
 - **Streaming API routes**: `/api/files/upload` (PUT, raw body) and `/api/files/download` (GET, byte ranges).

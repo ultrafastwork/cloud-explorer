@@ -1,4 +1,4 @@
-import type { APIEvent } from "@solidjs/start/server";
+import type { APIEvent } from "filesystem-routing/api";
 import { FsError } from "~/server/fs/errors";
 import { mimeTypeOf } from "~/server/fs/items";
 import { openDownload } from "~/server/fs/service";

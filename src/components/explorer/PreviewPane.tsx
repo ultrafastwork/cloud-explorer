@@ -1,4 +1,4 @@
-import { X } from "lucide-solid";
+import { X } from "@lucide/solid";
 import { Show } from "solid-js";
 import type { FileSystemItem } from "~/types/explorer";
 import PreviewContent from "./preview-pane/PreviewContent";

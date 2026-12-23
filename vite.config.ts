@@ -1,5 +1,6 @@
-import { solidStart } from "@solidjs/start/config";
+import solid from "@solidjs/vite-plugin";
 import tailwindcss from "@tailwindcss/vite";
+import { fileRoutes } from "filesystem-routing/vite";
 import { existsSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { nitro } from "nitro/vite";
@@ -21,12 +22,12 @@ const stripDataComponent = (): Plugin => ({
 });
 
 /**
- * Rewrite `import { Icon } from "lucide-solid"` into per-icon imports (`lucide-solid/icons/<name>`).
- * The lucide-solid barrel holds ~1,900 JSX files; in SSR dev every one of them gets transformed,
+ * Rewrite `import { Icon } from "@lucide/solid"` into per-icon imports (`@lucide/solid/icons/<name>`).
+ * The @lucide/solid barrel holds ~1,900 JSX files; in SSR dev every one of them gets transformed,
  * which makes the first request extremely slow.
  */
 const LUCIDE_ICONS_DIR = fileURLToPath(
-	new URL("./node_modules/lucide-solid/dist/source/icons/", import.meta.url),
+	new URL("./node_modules/@lucide/solid/dist/source/icons/", import.meta.url),
 );
 const lucideIconFile = (name: string) =>
 	name
@@ -37,10 +38,10 @@ const lucidePerIconImports = (): Plugin => ({
 	name: "lucide-per-icon-imports",
 	enforce: "pre",
 	transform(code, id) {
-		if (!/[\\/]src[\\/].*\.tsx?$/.test(id) || !code.includes("lucide-solid"))
+		if (!/[\\/]src[\\/].*\.tsx?$/.test(id) || !code.includes("@lucide/solid"))
 			return;
 		const next = code.replace(
-			/import\s*\{([^}]+)\}\s*from\s*["']lucide-solid["'];?/g,
+			/import\s*\{([^}]+)\}\s*from\s*["']@lucide\/solid["'];?/g,
 			(statement, specifiers: string) => {
 				const rest: string[] = [];
 				const perIcon: string[] = [];
@@ -53,12 +54,12 @@ const lucidePerIconImports = (): Plugin => ({
 						!spec.startsWith("type ") &&
 						existsSync(`${LUCIDE_ICONS_DIR}${file}.jsx`)
 					)
-						perIcon.push(`import ${alias} from "lucide-solid/icons/${file}";`);
+						perIcon.push(`import ${alias} from "@lucide/solid/icons/${file}";`);
 					else rest.push(spec);
 				}
 				if (!perIcon.length) return statement;
 				if (rest.length)
-					perIcon.push(`import { ${rest.join(", ")} } from "lucide-solid";`);
+					perIcon.push(`import { ${rest.join(", ")} } from "@lucide/solid";`);
 				return perIcon.join("\n");
 			},
 		);
@@ -77,8 +78,15 @@ export default defineConfig({
 	plugins: [
 		stripDataComponent(),
 		lucidePerIconImports(),
-		solidStart({ ssr: true, middleware: "./src/middleware.ts" }),
-		nitro(),
+		solid({
+			ssr: true,
+			extensions: [".jsx", ".tsx"],
+			start: { middleware: "./src/middleware.ts" },
+			serverFunctions: { serverSetup: "./src/server/setup.ts" },
+		}),
+		fileRoutes({ httpMethods: true }),
+		// Nitro only hosts the app: the Solid plugin's handler answers every request.
+		nitro({ serverEntry: false }),
 		tailwindcss(),
 	],
 	nitro: {
@@ -89,6 +97,9 @@ export default defineConfig({
 		routeRules: {
 			"/**": { headers: SECURITY_HEADERS },
 		},
+	},
+	resolve: {
+		alias: { "~": fileURLToPath(new URL("./src", import.meta.url)) },
 	},
 	server: {
 		port: 3000,

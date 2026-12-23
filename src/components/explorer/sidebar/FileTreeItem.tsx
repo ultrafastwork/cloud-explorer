@@ -1,4 +1,4 @@
-import { ChevronRight, Folder } from "lucide-solid";
+import { ChevronRight, Folder } from "@lucide/solid";
 import { createSignal, For, Match, Show, Switch } from "solid-js";
 import type { SelectFn } from "~/primitives/create-selection";
 import { fileService } from "~/services/file-service";
@@ -100,10 +100,10 @@ export default function FileTreeItem(props: FileTreeItemProps) {
 						props.onContextMenu(props.item.id, e.clientX, e.clientY);
 					}}
 					onKeyDown={handleKeyDown}
-					tabIndex={0}
+					tabindex={0}
 					role="treeitem"
-					aria-expanded={isExpanded()}
-					aria-selected={isActive()}
+					aria-expanded={isExpanded() ? "true" : "false"}
+					aria-selected={isActive() ? "true" : "false"}
 					class={`group relative flex cursor-pointer items-center gap-1 rounded-md py-1 pr-2 text-sm select-none focus-visible:z-10 focus-visible:ring-1 focus-visible:ring-accent/70 focus-visible:outline-none focus-visible:ring-inset ${rowClass()} ${
 						isParentOfActive() ? "text-primary" : ""
 					}`}
@@ -112,7 +112,7 @@ export default function FileTreeItem(props: FileTreeItemProps) {
 					<button
 						type="button"
 						onClick={handleToggle}
-						tabIndex={-1}
+						tabindex={-1}
 						class={`shrink-0 rounded p-1 transition-transform duration-200 hover:bg-item-hover ${
 							isExpanded() ? "rotate-90" : ""
 						} ${isLoading() ? "animate-pulse" : ""}`}

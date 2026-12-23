@@ -2,7 +2,8 @@
 
 // Login / logout RPCs. Every export is a public server function.
 
-import { getRequestEvent } from "solid-js/web";
+import { getRequestEvent } from "@solidjs/web";
+import type { StartRequestEvent } from "@solidjs/vite-plugin";
 import {
 	checkPassword,
 	clearLoginFailures,
@@ -28,10 +29,12 @@ export async function getAuthStatus(): Promise<AuthStatus> {
 	};
 }
 
+const startEvent = () => getRequestEvent() as StartRequestEvent | undefined;
+
 export async function login(
 	password: string,
 ): Promise<{ ok: boolean; error?: string }> {
-	const event = getRequestEvent();
+	const event = startEvent();
 	if (!event) return { ok: false, error: "No request." };
 	if (!isPasswordConfigured())
 		return {
@@ -40,7 +43,7 @@ export async function login(
 				"Login is disabled: set EXPLORER_PASSWORD on the server and restart it.",
 		};
 
-	const client = event.clientAddress ?? "unknown";
+	const client = event.locals.clientAddress ?? "unknown";
 	if (isLoginThrottled(client))
 		return {
 			ok: false,
@@ -63,7 +66,7 @@ export async function login(
 }
 
 export async function logout(): Promise<void> {
-	const event = getRequestEvent();
+	const event = startEvent();
 	event?.response.headers.append(
 		"Set-Cookie",
 		serializeSessionCookie("", 0, isSecureRequest(event.request)),

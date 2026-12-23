@@ -1,4 +1,4 @@
-import type { LucideIcon } from "lucide-solid";
+import type { LucideIcon } from "@lucide/solid";
 import {
 	Activity,
 	Clock,
@@ -9,9 +9,8 @@ import {
 	Star,
 	Trash2,
 	X,
-} from "lucide-solid";
-import { createSignal, For, onMount, Show } from "solid-js";
-import { Dynamic } from "solid-js/web";
+} from "@lucide/solid";
+import { createSignal, dynamicComponent, For, onSettled, Show } from "solid-js";
 import type { SelectFn } from "~/primitives/create-selection";
 import { getSystemStats } from "~/server/system";
 import { logout } from "~/server/session";
@@ -38,6 +37,7 @@ function SidebarItem(props: {
 	onClick: () => void;
 	onContextMenu?: (e: MouseEvent) => void;
 }) {
+	const Icon = dynamicComponent(() => props.icon);
 	return (
 		<button
 			type="button"
@@ -57,10 +57,7 @@ function SidebarItem(props: {
 						: "text-secondary group-hover:text-primary"
 				}
 			>
-				<Dynamic
-					component={props.icon}
-					class={`h-4 w-4 ${props.iconClass ?? ""}`}
-				/>
+				<Icon class={`h-4 w-4 ${props.iconClass ?? ""}`} />
 			</span>
 			<span class="flex-1 truncate text-left" title={props.label}>
 				{props.label}
@@ -97,7 +94,7 @@ export default function Sidebar(props: SidebarProps) {
 		total: number;
 	} | null>(null);
 
-	onMount(() => {
+	onSettled(() => {
 		fileService
 			.getRootInfo()
 			.then((info) => {

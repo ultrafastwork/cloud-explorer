@@ -1,4 +1,4 @@
-import type { LucideIcon } from "lucide-solid";
+import type { LucideIcon } from "@lucide/solid";
 import {
 	Clipboard,
 	Copy,
@@ -11,8 +11,9 @@ import {
 	Scissors,
 	SquareCheck,
 	Trash2,
-} from "lucide-solid";
-import { createSignal, Show, type JSX } from "solid-js";
+} from "@lucide/solid";
+import type { JSX } from "@solidjs/web";
+import { createSignal, dynamicComponent, Show } from "solid-js";
 import type { SortField, SortOrder, ViewMode } from "~/types/explorer";
 import MobileOverflowSheet from "./toolbar/MobileOverflowSheet";
 import SortDropdown from "./toolbar/SortDropdown";
@@ -63,7 +64,7 @@ function MobileTab(props: {
 				return "text-secondary hover:text-primary";
 		}
 	};
-	const Icon = props.icon;
+	const Icon = dynamicComponent(() => props.icon);
 
 	return (
 		<button

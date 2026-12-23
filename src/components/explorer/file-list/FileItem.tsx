@@ -1,5 +1,6 @@
-import { Check } from "lucide-solid";
-import { onCleanup, Show, type JSX } from "solid-js";
+import { Check } from "@lucide/solid";
+import type { JSX } from "@solidjs/web";
+import { onCleanup, Show } from "solid-js";
 import type { FileSystemItem, SelectMode } from "~/types/explorer";
 
 interface FileItemProps {

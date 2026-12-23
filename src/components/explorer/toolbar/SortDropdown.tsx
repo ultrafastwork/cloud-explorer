@@ -1,4 +1,4 @@
-import { ArrowUpDown, Check } from "lucide-solid";
+import { ArrowUpDown, Check } from "@lucide/solid";
 import { createSignal, For, Show } from "solid-js";
 import type { SortField, SortOrder } from "~/types/explorer";
 import ToolbarButton from "./ToolbarButton";

@@ -1,7 +1,6 @@
-import type { LucideIcon } from "lucide-solid";
-import { Copy, Scissors, Share2, SquareCheck, Trash2, X } from "lucide-solid";
+import type { LucideIcon } from "@lucide/solid";
+import { Copy, Scissors, Share2, SquareCheck, Trash2, X } from "@lucide/solid";
 import { For, Show } from "solid-js";
-import { Dynamic } from "solid-js/web";
 
 interface MultiSelectOverlayProps {
 	selectedCount: number;
@@ -80,10 +79,7 @@ export default function MultiSelectOverlay(props: MultiSelectOverlayProps) {
 									}`}
 									title={op.title}
 								>
-									<Dynamic
-										component={op.icon}
-										class="h-4 w-4 transition-transform group-hover:scale-110 sm:h-5 sm:w-5"
-									/>
+									<op.icon class="h-4 w-4 transition-transform group-hover:scale-110 sm:h-5 sm:w-5" />
 									<span class="text-[9px] font-medium sm:text-[10px]">
 										{op.label}
 									</span>

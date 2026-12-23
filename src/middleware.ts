@@ -1,5 +1,17 @@
-import { createMiddleware } from "@solidjs/start/middleware";
+import type { StartMiddleware } from "@solidjs/vite-plugin";
+import { createAPIHandler } from "filesystem-routing/api";
+import type { IncomingMessage } from "node:http";
+import routes from "virtual:file-routes";
 import { isRequestAuthenticated } from "./server/auth";
+
+/** Record the client's address for server functions, which only see a copy of the request. */
+const clientAddress: StartMiddleware = (event, next) => {
+	// Nitro puts the address on the request; Vite's dev server passes Node's own request along.
+	const { ip } = event.request as Request & { ip?: string };
+	const native = event.nativeEvent as IncomingMessage | undefined;
+	event.locals.clientAddress = ip ?? native?.socket?.remoteAddress;
+	return next();
+};
 
 // Page-level auth: signed-out visitors are sent to /login, signed-in ones away from it.
 // Server functions (/_server) and API routes (/api) check the session themselves.
@@ -20,18 +32,19 @@ const redirect = (to: URL) =>
 		headers: { Location: to.href, "Cache-Control": NO_STORE },
 	});
 
-export default createMiddleware([
-	async (event) => {
-		const request = event.req;
-		if (request.method !== "GET") return;
-		const url = new URL(request.url);
-		if (!isPageRequest(url.pathname)) return;
+const pageAuth: StartMiddleware = async (event, next) => {
+	const { request } = event;
+	if (request.method !== "GET") return next();
+	const url = new URL(request.url);
+	if (!isPageRequest(url.pathname)) return next();
 
-		const authenticated = await isRequestAuthenticated(request);
-		if (url.pathname === "/login") {
-			if (authenticated) return redirect(new URL("/", url));
-		} else if (!authenticated) return redirect(new URL("/login", url));
+	const authenticated = await isRequestAuthenticated(request);
+	if (url.pathname === "/login") {
+		if (authenticated) return redirect(new URL("/", url));
+	} else if (!authenticated) return redirect(new URL("/login", url));
 
-		event.res.headers.set("Cache-Control", NO_STORE);
-	},
-]);
+	event.response.headers.set("Cache-Control", NO_STORE);
+	return next();
+};
+
+export default [clientAddress, pageAuth, createAPIHandler(routes)];

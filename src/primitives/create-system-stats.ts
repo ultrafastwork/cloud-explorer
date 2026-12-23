@@ -1,4 +1,4 @@
-import { createSignal, onCleanup, onMount } from "solid-js";
+import { createSignal, onSettled } from "solid-js";
 import { getSystemStats } from "~/server/system";
 import type { SystemStats } from "~/types/explorer";
 
@@ -10,14 +10,14 @@ const PLACEHOLDER: SystemStats = {
 	uptime: "Loading...",
 	os: "Loading...",
 	storage: { used: 0, total: 0 },
-	backend: "SolidStart 2 (Nitro)",
+	backend: "SolidJS 2 (Nitro)",
 };
 
 /** Live host stats, polled only while the calling component is mounted. */
 export function createSystemStats() {
 	const [stats, setStats] = createSignal<SystemStats>(PLACEHOLDER);
 
-	onMount(() => {
+	onSettled(() => {
 		let active = true;
 		const refresh = async () => {
 			try {
@@ -30,10 +30,10 @@ export function createSystemStats() {
 
 		void refresh();
 		const intervalId = setInterval(refresh, POLL_INTERVAL_MS);
-		onCleanup(() => {
+		return () => {
 			active = false;
 			clearInterval(intervalId);
-		});
+		};
 	});
 
 	return stats;

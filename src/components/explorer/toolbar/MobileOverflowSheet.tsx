@@ -1,4 +1,4 @@
-import type { LucideIcon } from "lucide-solid";
+import type { LucideIcon } from "@lucide/solid";
 import {
 	ArrowUpDown,
 	Check,
@@ -10,9 +10,8 @@ import {
 	SquareCheck,
 	Trash2,
 	X,
-} from "lucide-solid";
+} from "@lucide/solid";
 import { For, Show } from "solid-js";
-import { Dynamic } from "solid-js/web";
 import type { SortField, SortOrder, ViewMode } from "~/types/explorer";
 import ThemeToggle from "./ThemeToggle";
 import { VIEW_MODES } from "./ViewModeSwitch";
@@ -191,7 +190,7 @@ export default function MobileOverflowSheet(props: MobileOverflowSheetProps) {
 													: "bg-toolbar text-primary hover:bg-item-hover"
 										}`}
 									>
-										<Dynamic component={op.icon} class="h-3.5 w-3.5" />
+										<op.icon class="h-3.5 w-3.5" />
 										<span>{op.label}</span>
 									</button>
 								)}
@@ -204,13 +203,13 @@ export default function MobileOverflowSheet(props: MobileOverflowSheetProps) {
 						<div class={SECTION_LABEL}>Layout View</div>
 						<div class="grid grid-cols-3 gap-2">
 							<For each={VIEW_MODES}>
-								{({ mode, label, icon }) => (
+								{({ mode, label, icon: Icon }) => (
 									<button
 										type="button"
 										onClick={run(() => props.onViewModeChange(mode))}
 										class={`flex items-center justify-center gap-2 rounded-lg border px-3 py-2.5 text-xs font-medium transition-colors ${CHOICE_CLASS(props.viewMode === mode)}`}
 									>
-										<Dynamic component={icon} class="h-4 w-4" />
+										<Icon class="h-4 w-4" />
 										<span>{label}</span>
 									</button>
 								)}

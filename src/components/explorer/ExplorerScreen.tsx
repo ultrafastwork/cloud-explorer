@@ -1,5 +1,10 @@
-import { createMemo, createSignal, onMount, Show } from "solid-js";
-import { createStore } from "solid-js/store";
+import {
+	createMemo,
+	createSignal,
+	createStore,
+	onSettled,
+	Show,
+} from "solid-js";
 import ConfirmModal from "~/components/modals/ConfirmModal";
 import FilePreviewModal from "~/components/modals/FilePreviewModal";
 import { createClipboard } from "~/primitives/create-clipboard";
@@ -78,7 +83,7 @@ export default function ExplorerScreen() {
 	const isAtTrash = () => currentPathId() === "trash";
 	const isAtSystem = () => currentPathId() === "system_stats";
 
-	onMount(initTheme);
+	onSettled(initTheme);
 
 	const actions = createExplorerActions({
 		currentPathId,
@@ -93,13 +98,18 @@ export default function ExplorerScreen() {
 	});
 
 	const askConfirm = (config: Omit<ConfirmConfig, "isOpen">) =>
-		setConfirmConfig({
-			confirmLabel: undefined,
-			danger: false,
-			...config,
-			isOpen: true,
+		setConfirmConfig((draft) => {
+			Object.assign(draft, {
+				confirmLabel: undefined,
+				danger: false,
+				...config,
+				isOpen: true,
+			});
 		});
-	const closeConfirm = () => setConfirmConfig("isOpen", false);
+	const closeConfirm = () =>
+		setConfirmConfig((draft) => {
+			draft.isOpen = false;
+		});
 
 	const activePreviewItem = createMemo(() => {
 		const ids = selectedIds();
@@ -157,7 +167,7 @@ export default function ExplorerScreen() {
 
 	const contextMenuItems = createMemo(() =>
 		buildContextMenuItems({
-			item: contextMenu.item,
+			item: contextMenu().item,
 			isAtTrash: isAtTrash(),
 			selectedIds: selectedIds(),
 			hasClipboard: !!clipboard()?.itemIds.length,
@@ -349,11 +359,11 @@ export default function ExplorerScreen() {
 			/>
 
 			<ContextMenu
-				isOpen={contextMenu.isOpen}
-				position={{ x: contextMenu.x, y: contextMenu.y }}
+				isOpen={contextMenu().isOpen}
+				position={{ x: contextMenu().x, y: contextMenu().y }}
 				items={contextMenuItems()}
 				onClose={closeContextMenu}
-				title={contextMenu.item?.name}
+				title={contextMenu().item?.name}
 				isMobile={isMobile()}
 			/>
 

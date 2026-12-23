@@ -25,7 +25,7 @@ import {
 } from "~/server/files";
 import { SESSION_EXPIRED_MESSAGE, type FileSystemItem } from "~/types/explorer";
 
-// Client-facing file API. Most calls are SolidStart server functions (RPC) from ~/server/files;
+// Client-facing file API. Most calls are server functions (RPC) from ~/server/files;
 // uploads and downloads go through the streaming API routes in ~/routes/api/files.
 
 /** Quick Access pins, shared by the sidebar and context menu. Loaded on the client. */

@@ -1,4 +1,4 @@
-import { ChevronRight, RefreshCw } from "lucide-solid";
+import { ChevronRight, RefreshCw } from "@lucide/solid";
 import { createSignal, For, Show } from "solid-js";
 import { fileService } from "~/services/file-service";
 import type { Breadcrumb, FileSystemItem } from "~/types/explorer";

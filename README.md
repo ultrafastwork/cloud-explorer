@@ -1,15 +1,15 @@
 # Cloud Explorer
 
 A Windows 11-styled file manager for VPS file management, with full mobile support.
-SolidStart port of `cloud-explorer-react` (React + Hono).
+SolidJS 2 port of `cloud-explorer-react` (React + Hono).
 
 ## Stack
 
-- **Framework**: [SolidStart 2](https://docs.solidjs.com/solid-start/) (SSR via Nitro 3) on Vite 8
-- **UI**: SolidJS 1.9, `@solidjs/router` 1.x
+- **Framework**: [SolidJS 2](https://docs.solidjs.com/) with SSR through `@solidjs/vite-plugin` (start mode) on Vite 8, served by Nitro 3
+- **Routing**: `@solidjs/router` 2 with file routes from `filesystem-routing`
 - **Styling**: Tailwind CSS v4 (theme tokens in `src/app.css`)
-- **Icons**: `lucide-solid` (rewritten to per-icon imports by a Vite plugin)
-- **Backend**: SolidStart server functions (`"use server"`) — replaces the Hono `/api/*` routes
+- **Icons**: `@lucide/solid` (rewritten to per-icon imports by a Vite plugin)
+- **Backend**: Solid server functions (`"use server"`) — replaces the Hono `/api/*` routes
 - **Package manager**: pnpm · **Node**: ≥ 24
 
 ## Scripts
@@ -29,7 +29,8 @@ pnpm build && pnpm start
 
 ```
 src/
-  app.tsx, entry-*.tsx      app shell; entry-server applies the saved theme before paint
+  App.tsx, router.ts        app root and router
+  Document.tsx              HTML shell; applies the saved theme before paint
   routes/                   index (explorer) and 404
   components/explorer/      explorer UI (address bar, toolbar, sidebar, file list, panes, menus)
   components/modals/        confirm + file preview/editor
@@ -38,7 +39,7 @@ src/
   services/                 client file service (RPC wrapper, uploads, pins), toasts, theme
   server/                   server functions (files.ts, session.ts, system.ts), auth
   server/fs/                file service: sandbox, trash, zip, pins/recent state
-  middleware.ts             redirects signed-out page requests to /login
+  middleware.ts             redirects signed-out page requests to /login, serves routes/api
   types/                    shared types
 ```
 

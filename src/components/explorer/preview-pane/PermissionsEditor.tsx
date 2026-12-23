@@ -42,7 +42,8 @@ export default function PermissionsEditor(props: PermissionsEditorProps) {
 				props.item.id,
 				mode(),
 				isDir && recursive(),
-				isDir && recursive() ? fileMode() : undefined,
+				// Server function arguments are JSON, which can't carry undefined.
+				isDir && recursive() ? fileMode() : null,
 			);
 			notify(`Permissions of "${props.item.name}" updated.`);
 			setIsEditing(false);
@@ -61,8 +62,8 @@ export default function PermissionsEditor(props: PermissionsEditorProps) {
 	) => (
 		<input
 			type="text"
-			inputMode="numeric"
-			maxLength={3}
+			inputmode="numeric"
+			maxlength={3}
 			aria-label={label}
 			value={value()}
 			onInput={(e) => set(e.currentTarget.value.replace(/[^0-7]/g, ""))}

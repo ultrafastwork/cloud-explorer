@@ -4,12 +4,12 @@ import {
 	HardDrive,
 	LoaderCircle,
 	LockKeyhole,
-} from "lucide-solid";
-import { createResource, createSignal, onMount, Show } from "solid-js";
+} from "@lucide/solid";
+import { createMemo, createSignal, onSettled, Show } from "solid-js";
 import { getAuthStatus, login } from "~/server/session";
 
 export default function Login() {
-	const [status] = createResource(() => getAuthStatus().catch(() => null));
+	const status = createMemo(() => getAuthStatus().catch(() => null));
 	const [error, setError] = createSignal<string | null>(null);
 	const [isSubmitting, setIsSubmitting] = createSignal(false);
 	const [showPassword, setShowPassword] = createSignal(false);
@@ -24,7 +24,7 @@ export default function Login() {
 		input?.select();
 	};
 
-	onMount(() => {
+	onSettled(() => {
 		// A stale copy of this page (e.g. from history) while already signed in.
 		if (status()?.authenticated) {
 			window.location.replace("/");
@@ -75,7 +75,7 @@ export default function Login() {
 		>
 			<form
 				onSubmit={handleSubmit}
-				aria-busy={isSubmitting()}
+				aria-busy={isSubmitting() ? "true" : "false"}
 				novalidate
 				class="w-full max-w-sm rounded-xl border border-base-border bg-main p-6 shadow-xl sm:p-8"
 			>
@@ -117,20 +117,18 @@ export default function Login() {
 							type={showPassword() ? "text" : "password"}
 							autocomplete="current-password"
 							autocapitalize="off"
-							spellcheck={false}
+							spellcheck="false"
 							required
 							autofocus
-							readOnly={isSubmitting()}
-							aria-invalid={!!error()}
+							readonly={isSubmitting()}
+							aria-invalid={error() ? "true" : "false"}
 							aria-describedby={error() ? "login-error" : undefined}
 							onInput={() => error() && setError(null)}
-							class="w-full rounded-md border bg-address py-2 pr-10 pl-9 text-sm text-primary outline-none read-only:opacity-70 focus:ring-1"
-							classList={{
-								"border-base-border focus:border-accent focus:ring-accent/30":
-									!error(),
-								"border-red-500/70 focus:border-red-500 focus:ring-red-500/30":
-									!!error(),
-							}}
+							class={`w-full rounded-md border bg-address py-2 pr-10 pl-9 text-sm text-primary outline-none read-only:opacity-70 focus:ring-1 ${
+								error()
+									? "border-red-500/70 focus:border-red-500 focus:ring-red-500/30"
+									: "border-base-border focus:border-accent focus:ring-accent/30"
+							}`}
 						/>
 						<button
 							type="button"
@@ -139,7 +137,7 @@ export default function Login() {
 								input?.focus();
 							}}
 							aria-label={showPassword() ? "Hide password" : "Show password"}
-							aria-pressed={showPassword()}
+							aria-pressed={showPassword() ? "true" : "false"}
 							class="absolute top-1/2 right-1.5 flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded text-secondary hover:text-primary focus-visible:ring-1 focus-visible:ring-accent/50 focus-visible:outline-none"
 						>
 							<Show when={showPassword()} fallback={<Eye class="h-4 w-4" />}>

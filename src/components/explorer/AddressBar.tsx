@@ -1,4 +1,4 @@
-import { Info } from "lucide-solid";
+import { Info } from "@lucide/solid";
 import type { Breadcrumb } from "~/types/explorer";
 import NavigationControls from "./address-bar/NavigationControls";
 import PathBreadcrumbs from "./address-bar/PathBreadcrumbs";

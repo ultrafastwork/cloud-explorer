@@ -1,7 +1,6 @@
-import type { LucideIcon } from "lucide-solid";
-import { AlignJustify, LayoutGrid, List } from "lucide-solid";
+import type { LucideIcon } from "@lucide/solid";
+import { AlignJustify, LayoutGrid, List } from "@lucide/solid";
 import { For } from "solid-js";
-import { Dynamic } from "solid-js/web";
 import type { ViewMode } from "~/types/explorer";
 
 export const VIEW_MODES: { mode: ViewMode; label: string; icon: LucideIcon }[] =
@@ -23,7 +22,7 @@ export default function ViewModeSwitch(props: ViewModeSwitchProps) {
 			class="flex items-center gap-0.5 rounded-lg border border-base-border/60 bg-address p-0.5"
 		>
 			<For each={VIEW_MODES}>
-				{({ mode, label, icon }) => (
+				{({ mode, label, icon: Icon }) => (
 					<button
 						type="button"
 						onClick={() => props.onViewModeChange(mode)}
@@ -34,7 +33,7 @@ export default function ViewModeSwitch(props: ViewModeSwitchProps) {
 						}`}
 						title={`${label} view`}
 					>
-						<Dynamic component={icon} class="h-4 w-4" />
+						<Icon class="h-4 w-4" />
 					</button>
 				)}
 			</For>

@@ -1,6 +1,12 @@
-import { Calendar, Folder, HardDrive, Link, Lock } from "lucide-solid";
-import { createResource, Match, Show, Switch } from "solid-js";
-import { Dynamic } from "solid-js/web";
+import { Calendar, Folder, HardDrive, Link, Lock } from "@lucide/solid";
+import {
+	createMemo,
+	dynamicComponent,
+	Loading,
+	Match,
+	Show,
+	Switch,
+} from "solid-js";
 import { fileService } from "~/services/file-service";
 import { FileType, type FileSystemItem } from "~/types/explorer";
 import { formatDateLong, formatSize } from "~/utils/format";
@@ -31,26 +37,42 @@ const locationLabel = (item: FileSystemItem) =>
 
 /** First lines of a small text file, loaded on demand. */
 function TextSnippet(props: { item: FileSystemItem }) {
-	const [snippet] = createResource(
-		() => props.item.id,
-		async (id) => {
-			const { content } = await fileService.readTextFile(id);
-			return content?.slice(0, 1000) ?? null;
-		},
+	// A preview that can't be read is simply not shown.
+	const snippet = createMemo(() =>
+		fileService.readTextFile(props.item.id).then(
+			({ content }) => content?.slice(0, 1000) ?? null,
+			() => null,
+		),
 	);
 	return (
-		<Show when={!snippet.error && snippet()}>
-			{(text) => (
-				<div class="space-y-2">
-					<span class="text-xs font-semibold text-secondary uppercase">
-						Preview
-					</span>
-					<div class="line-clamp-6 rounded-md border border-base-border bg-address p-2.5 font-mono text-xs break-all whitespace-pre-wrap text-secondary select-text">
-						{text()}
+		<Loading>
+			<Show when={snippet()}>
+				{(text) => (
+					<div class="space-y-2">
+						<span class="text-xs font-semibold text-secondary uppercase">
+							Preview
+						</span>
+						<div class="line-clamp-6 rounded-md border border-base-border bg-address p-2.5 font-mono text-xs break-all whitespace-pre-wrap text-secondary select-text">
+							{text()}
+						</div>
 					</div>
-				</div>
-			)}
-		</Show>
+				)}
+			</Show>
+		</Loading>
+	);
+}
+
+/** Large type icon shown when there is no thumbnail. */
+function LargeIcon(props: { type: FileType }) {
+	const Icon = dynamicComponent(() => fileIconFor(props.type).icon);
+	return (
+		<Icon
+			class={`h-14 w-14 sm:h-16 sm:w-16 ${
+				props.type === FileType.TEXT
+					? "text-accent"
+					: fileIconFor(props.type).color
+			}`}
+		/>
 	);
 }
 
@@ -82,16 +104,7 @@ export default function PreviewContent(props: PreviewContentProps) {
 							<div class="flex h-28 w-28 items-center justify-center overflow-hidden rounded-lg border border-base-border bg-sidebar shadow-xs sm:h-32 sm:w-32">
 								<Show
 									when={showsThumbnail(item)}
-									fallback={
-										<Dynamic
-											component={fileIconFor(item.type).icon}
-											class={`h-14 w-14 sm:h-16 sm:w-16 ${
-												item.type === FileType.TEXT
-													? "text-accent"
-													: fileIconFor(item.type).color
-											}`}
-										/>
-									}
+									fallback={<LargeIcon type={item.type} />}
 								>
 									<img
 										src={fileService.fileUrl(item.id)}

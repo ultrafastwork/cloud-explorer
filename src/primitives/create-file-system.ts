@@ -1,4 +1,4 @@
-import { batch, createSignal, onMount, type Accessor } from "solid-js";
+import { createSignal, onSettled, type Accessor } from "solid-js";
 import { fileService } from "~/services/file-service";
 import { notify, notifyError } from "~/services/notify";
 import type { Breadcrumb, FileSystemItem } from "~/types/explorer";
@@ -24,10 +24,8 @@ export function createFileSystem(currentPathId: Accessor<string>) {
 				fileService.refreshPinned(),
 			]);
 			if (token !== loadToken) return;
-			batch(() => {
-				setItems(folderItems);
-				setBreadcrumbs(pathItems.map((i) => ({ id: i.id, name: i.name })));
-			});
+			setItems(folderItems);
+			setBreadcrumbs(pathItems.map((i) => ({ id: i.id, name: i.name })));
 		} catch (error) {
 			if (token !== loadToken) return;
 			setItems([]);
@@ -43,8 +41,8 @@ export function createFileSystem(currentPathId: Accessor<string>) {
 		void loadFolder(id);
 	};
 
-	// onMount runs on the client only — the first folder is fetched after hydration.
-	onMount(() => openFolder(currentPathId()));
+	// onSettled runs on the client only — the first folder is fetched after hydration.
+	onSettled(() => openFolder(currentPathId()));
 
 	const reloadCurrent = () => loadFolder(currentPathId());
 

@@ -1,4 +1,4 @@
-import { Info, TriangleAlert } from "lucide-solid";
+import { Info, TriangleAlert } from "@lucide/solid";
 import { Show } from "solid-js";
 
 interface ConfirmModalProps {

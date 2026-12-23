@@ -1,4 +1,4 @@
-import { ArrowDown, ArrowUp } from "lucide-solid";
+import { ArrowDown, ArrowUp } from "@lucide/solid";
 import { Show } from "solid-js";
 import type { SortField, SortOrder } from "~/types/explorer";
 

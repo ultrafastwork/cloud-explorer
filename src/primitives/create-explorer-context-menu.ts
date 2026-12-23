@@ -1,5 +1,4 @@
-import { type Accessor } from "solid-js";
-import { createStore } from "solid-js/store";
+import { createSignal, type Accessor } from "solid-js";
 import type { FileSystemItem } from "~/types/explorer";
 
 interface ContextMenuState {
@@ -10,7 +9,7 @@ interface ContextMenuState {
 }
 
 export function createExplorerContextMenu(items: Accessor<FileSystemItem[]>) {
-	const [contextMenu, setContextMenu] = createStore<ContextMenuState>({
+	const [contextMenu, setContextMenu] = createSignal<ContextMenuState>({
 		isOpen: false,
 		x: 0,
 		y: 0,
@@ -22,7 +21,8 @@ export function createExplorerContextMenu(items: Accessor<FileSystemItem[]>) {
 		setContextMenu({ isOpen: true, x, y, item });
 	};
 
-	const closeContextMenu = () => setContextMenu("isOpen", false);
+	const closeContextMenu = () =>
+		setContextMenu((menu) => ({ ...menu, isOpen: false }));
 
 	return { contextMenu, openContextMenu, closeContextMenu };
 }

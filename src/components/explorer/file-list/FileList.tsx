@@ -1,4 +1,4 @@
-import { CloudUpload } from "lucide-solid";
+import { CloudUpload } from "@lucide/solid";
 import { createSignal, For, Show } from "solid-js";
 import { createDragAndDrop } from "~/primitives/create-drag-and-drop";
 import { createSelectionBox } from "~/primitives/create-selection-box";
@@ -108,7 +108,7 @@ export default function FileList(props: FileListProps) {
 					const files = e.dataTransfer?.files;
 					if (files?.length) props.onUpload(files);
 				}}
-				tabIndex={-1}
+				tabindex={-1}
 			>
 				<Show when={isDraggingOver()}>
 					<div class="pointer-events-none absolute inset-0 z-60 m-4 flex animate-in items-center justify-center rounded-xl border-4 border-dashed border-accent/50 bg-accent/10 backdrop-blur-xs duration-200 fade-in">

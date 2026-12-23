@@ -1,4 +1,4 @@
-import { onCleanup, onMount } from "solid-js";
+import { onSettled } from "solid-js";
 import type { FileSystemItem, ViewMode } from "~/types/explorer";
 import type { SelectFn } from "./create-selection";
 
@@ -154,8 +154,8 @@ export function createKeyboardShortcuts(options: KeyboardShortcutsOptions) {
 		}
 	};
 
-	onMount(() => {
+	onSettled(() => {
 		window.addEventListener("keydown", handleKeyDown);
-		onCleanup(() => window.removeEventListener("keydown", handleKeyDown));
+		return () => window.removeEventListener("keydown", handleKeyDown);
 	});
 }

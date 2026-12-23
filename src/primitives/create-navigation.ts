@@ -1,4 +1,4 @@
-import { batch, createSignal } from "solid-js";
+import { createSignal } from "solid-js";
 import { fileService } from "~/services/file-service";
 import { notifyError } from "~/services/notify";
 import { ROOT_ID, VIRTUAL_IDS } from "~/types/explorer";
@@ -26,11 +26,9 @@ export function createNavigation(
 	const navigate = (id: string) => {
 		if (id === currentPathId()) return;
 		const next = [...history().slice(0, historyIndex() + 1), id];
-		batch(() => {
-			setHistory(next);
-			setHistoryIndex(next.length - 1);
-			setCurrentPathId(id);
-		});
+		setHistory(next);
+		setHistoryIndex(next.length - 1);
+		setCurrentPathId(id);
 		onChange(id);
 	};
 
@@ -49,10 +47,8 @@ export function createNavigation(
 	const goTo = (index: number) => {
 		const id = history()[index];
 		const changed = id !== currentPathId();
-		batch(() => {
-			setHistoryIndex(index);
-			setCurrentPathId(id);
-		});
+		setHistoryIndex(index);
+		setCurrentPathId(id);
 		if (changed) onChange(id);
 	};
 

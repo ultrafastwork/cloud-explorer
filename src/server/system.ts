@@ -4,7 +4,7 @@
 
 import { statfs } from "node:fs/promises";
 import os from "node:os";
-import { getRequestEvent } from "solid-js/web";
+import { getRequestEvent, markSafeError } from "@solidjs/web";
 import type { SystemStats } from "~/types/explorer";
 import { requireAuth } from "./auth";
 import { ROOT_DIR } from "./fs/config";
@@ -66,7 +66,7 @@ const getDiskUsage = async (): Promise<SystemStats["storage"]> => {
 
 export async function getSystemStats(): Promise<SystemStats> {
 	await requireAuth().catch((error: Error) => {
-		throw new Error(error.message);
+		throw markSafeError(new Error(error.message));
 	});
 	const totalMem = os.totalmem();
 	const usedMem = totalMem - os.freemem();
@@ -77,7 +77,7 @@ export async function getSystemStats(): Promise<SystemStats> {
 		uptime: formatUptime(os.uptime()),
 		os: `${os.type()} ${os.release()} (${os.arch()})`,
 		storage: await getDiskUsage(),
-		backend: "SolidStart 2 (Nitro)",
+		backend: "SolidJS 2 (Nitro)",
 		nodeVersion: process.version,
 		port: requestPort(),
 		memoryUsageMb: Math.round(process.memoryUsage().heapUsed / 1024 / 1024),

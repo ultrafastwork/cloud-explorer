@@ -5,14 +5,14 @@ import {
 	Save,
 	SquarePen,
 	X,
-} from "lucide-solid";
+} from "@lucide/solid";
 import {
-	createResource,
+	createMemo,
 	createSignal,
 	lazy,
+	Loading,
 	Match,
 	Show,
-	Suspense,
 	Switch,
 } from "solid-js";
 import { fileService } from "~/services/file-service";
@@ -34,6 +34,11 @@ const SECONDARY_BUTTON =
 const PRIMARY_BUTTON =
 	"bg-accent hover:bg-accent-hover text-accent-text min-h-[36px] rounded-md px-3.5 py-2 font-medium shadow-xs transition-colors";
 
+interface TextResult {
+	content: string | null;
+	error?: string;
+}
+
 function FilePreviewModalContent(props: {
 	item: FileSystemItem;
 	onClose: (refresh?: boolean) => void;
@@ -49,11 +54,18 @@ function FilePreviewModalContent(props: {
 	);
 
 	// Anything that isn't media is tried as text; the server says if it's binary or too large.
-	const [text] = createResource(
-		() => (isMedia ? null : props.item.id),
-		(id) => fileService.readTextFile(id),
+	// `undefined` while loading: the header reads this too, so it can't sit in a <Loading> boundary.
+	const text = createMemo<TextResult | undefined>(
+		() =>
+			isMedia
+				? { content: null }
+				: fileService.readTextFile(props.item.id).then(
+						({ content }) => ({ content }),
+						(error: Error) => ({ content: null, error: error.message }),
+					),
+		{ loadingValue: undefined },
 	);
-	const textContent = () => (text.error ? null : (text()?.content ?? null));
+	const textContent = () => text()?.content ?? null;
 	const isEditable = () => textContent() !== null;
 
 	let editor: CodeEditorHandle | undefined;
@@ -82,9 +94,8 @@ function FilePreviewModalContent(props: {
 	return (
 		<div
 			data-component="FilePreviewModalContent"
-			class="flex w-full max-w-4xl animate-in flex-col overflow-hidden rounded-xl border border-base-border bg-main shadow-2xl duration-200 fade-in zoom-in-95"
 			// The editor scrolls internally (and only renders visible lines), so give it a fixed height.
-			classList={{ "h-[92vh]": isEditing(), "max-h-[92vh]": !isEditing() }}
+			class={`flex w-full max-w-4xl animate-in flex-col overflow-hidden rounded-xl border border-base-border bg-main shadow-2xl duration-200 fade-in zoom-in-95 ${isEditing() ? "h-[92vh]" : "max-h-[92vh]"}`}
 			role="dialog"
 			aria-modal="true"
 			aria-label={props.item.name}
@@ -142,9 +153,7 @@ function FilePreviewModalContent(props: {
 					fallback={
 						<div class="flex w-full flex-col items-center justify-center gap-3 p-8 text-center text-secondary">
 							<p class="max-w-sm text-sm">
-								{text.error
-									? (text.error as Error).message
-									: "This file can't be previewed here."}
+								{text()?.error ?? "This file can't be previewed here."}
 							</p>
 							<span class="rounded-md bg-item-hover px-2.5 py-1 text-xs uppercase">
 								{props.item.type}
@@ -178,7 +187,7 @@ function FilePreviewModalContent(props: {
 							<audio src={mediaUrl} controls class="w-full max-w-md" />
 						</div>
 					</Match>
-					<Match when={text.loading}>
+					<Match when={text() === undefined}>
 						<div class="flex w-full items-center justify-center">
 							<div class="h-8 w-8 animate-spin rounded-full border-[3px] border-accent/20 border-t-accent" />
 						</div>
@@ -193,7 +202,7 @@ function FilePreviewModalContent(props: {
 									</div>
 								}
 							>
-								<Suspense
+								<Loading
 									fallback={
 										<div class="flex flex-1 items-center justify-center">
 											<div class="h-8 w-8 animate-spin rounded-full border-[3px] border-accent/20 border-t-accent" />
@@ -207,7 +216,7 @@ function FilePreviewModalContent(props: {
 										onSave={handleSave}
 										class="min-h-0 flex-1 overflow-hidden text-xs sm:text-sm"
 									/>
-								</Suspense>
+								</Loading>
 							</Show>
 						</div>
 					</Match>

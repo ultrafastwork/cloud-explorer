@@ -16,7 +16,7 @@ import {
 	Trash2,
 	CloudUpload,
 	Download,
-} from "lucide-solid";
+} from "@lucide/solid";
 import { fileService } from "~/services/file-service";
 import { FileType, type FileSystemItem } from "~/types/explorer";
 import { pickFiles } from "~/utils/dom";

@@ -1,6 +1,5 @@
-import { batch, onCleanup, type Accessor } from "solid-js";
-import { createStore } from "solid-js/store";
-import { isServer } from "solid-js/web";
+import { isServer } from "@solidjs/web";
+import { createStore, onCleanup, type Accessor } from "solid-js";
 import { FileType, type FileSystemItem } from "~/types/explorer";
 
 interface DragState {
@@ -50,9 +49,10 @@ export function createDragAndDrop(
 			!sourceIds.includes(targetItem.id);
 		dropTargetId = validDrop ? targetId : null;
 
-		batch(() => {
-			setDragState("cursorPos", { x, y });
-			setDragState("dropTargetId", dropTargetId);
+		setDragState((draft) => {
+			draft.cursorPos.x = x;
+			draft.cursorPos.y = y;
+			draft.dropTargetId = dropTargetId;
 		});
 	};
 
@@ -68,7 +68,9 @@ export function createDragAndDrop(
 		if (dropTargetId && sourceIds.length > 0) onMove(sourceIds, dropTargetId);
 		dropTargetId = null;
 		sourceIds = [];
-		setDragState({ ...IDLE, cursorPos: { x: 0, y: 0 } });
+		setDragState((draft) => {
+			Object.assign(draft, { ...IDLE, cursorPos: { x: 0, y: 0 } });
+		});
 	}
 
 	const handleDragStart = (
@@ -80,11 +82,13 @@ export function createDragAndDrop(
 		if (!selected.includes(id)) onSelect(id, "set");
 		sourceIds = ids;
 		dropTargetId = null;
-		setDragState({
-			isDragging: true,
-			sourceIds: ids,
-			cursorPos: startPoint,
-			dropTargetId: null,
+		setDragState((draft) => {
+			Object.assign(draft, {
+				isDragging: true,
+				sourceIds: ids,
+				cursorPos: { ...startPoint },
+				dropTargetId: null,
+			});
 		});
 
 		detach();

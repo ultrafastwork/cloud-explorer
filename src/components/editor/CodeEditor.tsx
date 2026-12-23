@@ -35,7 +35,7 @@ import {
 	rectangularSelection,
 } from "@codemirror/view";
 import { tags as t } from "@lezer/highlight";
-import { onCleanup, onMount } from "solid-js";
+import { onSettled } from "solid-js";
 
 export interface CodeEditorHandle {
 	/** Current document, joined with the file's original line separator. */
@@ -169,7 +169,7 @@ const detectLineSeparator = (text: string) =>
 export default function CodeEditor(props: CodeEditorProps) {
 	let host!: HTMLDivElement;
 
-	onMount(() => {
+	onSettled(() => {
 		const language = new Compartment();
 		const lineSeparator = detectLineSeparator(props.initialValue);
 
@@ -235,10 +235,10 @@ export default function CodeEditor(props: CodeEditorProps) {
 				// No highlighting is fine; the editor still works as plain text.
 			});
 
-		onCleanup(() => {
+		return () => {
 			disposed = true;
 			view.destroy();
-		});
+		};
 	});
 
 	return <div ref={host} class={props.class} />;

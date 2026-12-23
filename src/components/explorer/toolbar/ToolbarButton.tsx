@@ -1,6 +1,5 @@
-import type { LucideIcon } from "lucide-solid";
-import { Show } from "solid-js";
-import { Dynamic } from "solid-js/web";
+import type { LucideIcon } from "@lucide/solid";
+import { dynamicComponent, Show } from "solid-js";
 
 interface ToolbarButtonProps {
 	icon: LucideIcon;
@@ -16,6 +15,7 @@ interface ToolbarButtonProps {
 }
 
 export default function ToolbarButton(props: ToolbarButtonProps) {
+	const Icon = dynamicComponent(() => props.icon);
 	return (
 		<button
 			type="button"
@@ -33,8 +33,7 @@ export default function ToolbarButton(props: ToolbarButtonProps) {
 					: ""
 			}`}
 		>
-			<Dynamic
-				component={props.icon}
+			<Icon
 				class={`h-4 w-4 shrink-0 md:h-4.5 md:w-4.5 ${props.iconClass ?? ""}`}
 			/>
 			<Show when={props.label}>

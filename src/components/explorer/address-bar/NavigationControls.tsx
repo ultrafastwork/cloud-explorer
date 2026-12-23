@@ -1,4 +1,4 @@
-import { ArrowUp, ChevronLeft, ChevronRight } from "lucide-solid";
+import { ArrowUp, ChevronLeft, ChevronRight } from "@lucide/solid";
 
 interface NavigationControlsProps {
 	canGoBack: boolean;

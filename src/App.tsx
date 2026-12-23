@@ -1,7 +1,5 @@
-// @refresh reload
-import { Router } from "@solidjs/router";
-import { FileRoutes } from "@solidjs/start/router";
-import { ErrorBoundary, onCleanup, onMount, Suspense } from "solid-js";
+import { Errored, onSettled } from "solid-js";
+import { Router } from "~/router";
 import { getAuthStatus } from "~/server/session";
 import "./app.css";
 
@@ -11,7 +9,7 @@ import "./app.css";
  * to a signed-out one.
  */
 function useAuthOnRestore() {
-	onMount(() => {
+	onSettled(() => {
 		const onPageShow = async (e: PageTransitionEvent) => {
 			if (!e.persisted) return;
 			const status = await getAuthStatus().catch(() => null);
@@ -22,7 +20,7 @@ function useAuthOnRestore() {
 				window.location.replace("/login");
 		};
 		window.addEventListener("pageshow", onPageShow);
-		onCleanup(() => window.removeEventListener("pageshow", onPageShow));
+		return () => window.removeEventListener("pageshow", onPageShow);
 	});
 }
 
@@ -50,19 +48,17 @@ const ErrorFallback = (props: { reset: () => void }) => (
 export default function App() {
 	useAuthOnRestore();
 	return (
-		<Router
-			root={(props) => (
-				<ErrorBoundary
+		<Router>
+			{(props) => (
+				<Errored
 					fallback={(error, reset) => {
-						console.error(error);
+						console.error(error());
 						return <ErrorFallback reset={reset} />;
 					}}
 				>
-					<Suspense>{props.children}</Suspense>
-				</ErrorBoundary>
+					{props.children}
+				</Errored>
 			)}
-		>
-			<FileRoutes />
 		</Router>
 	);
 }

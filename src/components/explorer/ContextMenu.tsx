@@ -1,6 +1,5 @@
-import type { LucideIcon } from "lucide-solid";
-import { createSignal, For, onCleanup, onMount, Show } from "solid-js";
-import { Dynamic } from "solid-js/web";
+import type { LucideIcon } from "@lucide/solid";
+import { createSignal, For, onSettled, Show } from "solid-js";
 import FileName from "./FileName";
 
 export interface ContextMenuItem {
@@ -25,7 +24,7 @@ const SWIPE_CLOSE_PX = 90;
 
 export default function ContextMenu(props: ContextMenuProps) {
 	// Mounting only while open gives the menu fresh state on every open, and
-	// lets onMount/onCleanup own the document listeners (no effect needed).
+	// lets onSettled own the document listeners (no effect needed).
 	return (
 		<Show when={props.isOpen}>
 			<OpenMenu {...props} />
@@ -35,11 +34,11 @@ export default function ContextMenu(props: ContextMenuProps) {
 
 /** Locks page scrolling for as long as it is mounted. */
 function ScrollLock() {
-	onMount(() => {
+	onSettled(() => {
 		document.body.style.overflow = "hidden";
-	});
-	onCleanup(() => {
-		document.body.style.overflow = "";
+		return () => {
+			document.body.style.overflow = "";
+		};
 	});
 	return null;
 }
@@ -80,13 +79,13 @@ function OpenMenu(props: ContextMenuProps) {
 		if (menuRef && !menuRef.contains(event.target as Node)) props.onClose();
 	};
 
-	onMount(() => {
+	onSettled(() => {
 		document.addEventListener("pointerdown", handleOutside);
 		document.addEventListener("keydown", handleKeyDown);
-	});
-	onCleanup(() => {
-		document.removeEventListener("pointerdown", handleOutside);
-		document.removeEventListener("keydown", handleKeyDown);
+		return () => {
+			document.removeEventListener("pointerdown", handleOutside);
+			document.removeEventListener("keydown", handleKeyDown);
+		};
 	});
 
 	const handleTouchStart = (e: TouchEvent) => {
@@ -145,10 +144,8 @@ function OpenMenu(props: ContextMenuProps) {
 										: "text-primary hover:bg-item-hover hover:text-accent"
 								} ${activeIndex() === index() ? "bg-item-selected font-semibold text-accent" : ""}`}
 							>
-								<Show when={item.icon}>
-									{(icon) => (
-										<Dynamic component={icon()} class="h-4 w-4 shrink-0" />
-									)}
+								<Show when={item.icon} keyed>
+									{(Icon) => <Icon class="h-4 w-4 shrink-0" />}
 								</Show>
 								<span class="truncate">{item.label}</span>
 							</button>
@@ -202,10 +199,8 @@ function OpenMenu(props: ContextMenuProps) {
 											: "text-primary hover:bg-item-hover"
 									} ${activeIndex() === index() ? "bg-item-selected ring-1 ring-accent ring-inset" : ""}`}
 								>
-									<Show when={item.icon}>
-										{(icon) => (
-											<Dynamic component={icon()} class="h-5 w-5 shrink-0" />
-										)}
+									<Show when={item.icon} keyed>
+										{(Icon) => <Icon class="h-5 w-5 shrink-0" />}
 									</Show>
 									<span class="font-medium">{item.label}</span>
 								</button>
